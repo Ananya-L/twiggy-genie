@@ -10,7 +10,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env db/migrate.ts",
-    "db:seed": "tsx --env-file=.env db/seed.ts"
+    "db:seed": "tsx --env-file=.env db/seed.ts",
+    "test:race": "tsx --env-file=.env scripts/race.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
