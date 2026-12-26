@@ -1,0 +1,32 @@
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { users } from "@/db/schema";
+import { getUser, lockCart } from "@/lib/commerce/cart";
+import { error, readBody } from "@/lib/http";
+import { profileColumns, profileSchema } from "@/lib/profile";
+import { sessionUser } from "@/lib/session";
+
+const view = (u: typeof users.$inferSelect) => ({
+  email: u.email, address: u.address, city: u.city, diet: u.diet,
+  allergens: [...u.allergens, ...u.unverifiedAllergens], budget: u.budget,
+});
+
+export async function GET(request: Request) {
+  const userId = await sessionUser(request);
+  if (!userId) return error(401, "Sign in first.");
+  return Response.json(view(await getUser(getDb(), userId)));
+}
+
+export async function PUT(request: Request) {
+  const userId = await sessionUser(request);
+  if (!userId) return error(401, "Sign in first.");
+  const body = await readBody(request, profileSchema);
+  if ("response" in body) return body.response;
+  // Same lock as the cart, so an edit cannot slip in while an order is being placed.
+  const updated = await getDb().transaction(async (tx) => {
+    await lockCart(tx, userId);
+    const [user] = await tx.update(users).set(profileColumns(body.data)).where(eq(users.id, userId)).returning();
+    return user;
+  });
+  return Response.json(view(updated));
+}

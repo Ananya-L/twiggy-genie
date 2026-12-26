@@ -1,0 +1,81 @@
+import { z } from "zod";
+import { DIETS } from "../../db/schema";
+
+const id = z.string().min(1).max(64);
+const words = z.array(z.string().max(40)).max(20);
+
+// Strict inputs: a wrong key such as "qty" is an error, not a silent default.
+export const inputs = {
+  search_restaurants: z.strictObject({
+    query: z.string().max(100).optional().describe("Words from a dish, restaurant or cuisine name"),
+    cuisine: z.string().max(40).optional(),
+    diet: z.enum(DIETS).optional().describe("Narrows the profile diet, never widens it"),
+    veg: z.boolean().optional().describe("Same as diet: veg"),
+    max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees"),
+    min_rating: z.number().min(0).max(5).optional(),
+    max_eta_minutes: z.number().positive().optional().describe("Preparation plus travel"),
+    min_spice: z.number().int().min(0).max(5).optional(),
+    max_spice: z.number().int().min(0).max(5).optional(),
+    exclude_allergens: words.optional(),
+    city: z.string().max(40).optional().describe("Defaults to the user's city"),
+    open_now: z.boolean().optional().describe("Default true"),
+  }),
+  get_menu: z.strictObject({ restaurant_id: id }),
+  add_to_cart: z.strictObject({
+    dish_id: id,
+    quantity: z.number().int().min(0).max(50).default(1),
+    mode: z.enum(["add", "set"]).default("add").describe("set replaces the quantity; set 0 removes the dish"),
+    replace_cart: z.boolean().optional().describe("Empty a cart from another restaurant. Ask the user first"),
+    avoid_allergens: words.optional().describe("Allergies the user mentioned in this conversation"),
+  }),
+  view_cart: z.strictObject({}),
+  preview_order: z.strictObject({}),
+  place_order: z.strictObject({ confirmation_id: id }),
+  track_order: z.strictObject({ order_id: id.optional().describe("Defaults to the latest order") }),
+  cancel_order: z.strictObject({ order_id: id }),
+};
+
+const item = z.looseObject({ dish_id: z.string(), name: z.string(), quantity: z.number(), unit_price: z.number() });
+const reasons = z.array(z.string());
+const dishFields = {
+  dish_id: z.string(), name: z.string(), price: z.number(), spice_level: z.number(), veg_type: z.string(),
+  allergens: z.array(z.string()), rating: z.number(), eta_minutes: z.number(),
+};
+const cart = z.looseObject({
+  ok: z.boolean(), restaurant_id: z.string().nullable(), restaurant_name: z.string().nullable(), items: z.array(item),
+  total: z.number(), eta_minutes: z.number().nullable(), budget: z.number().nullable(),
+  requires_second_confirmation: z.boolean(), reasons, warnings: z.array(z.string()).optional(),
+});
+const order = z.looseObject({
+  ok: z.boolean(), order_id: z.string(), status: z.string(), restaurant_id: z.string(), restaurant_name: z.string(),
+  items: z.array(item), total: z.number(), eta_minutes: z.number(), address: z.string(), placed_at: z.string(),
+});
+
+export const outputs = {
+  search_restaurants: z.looseObject({
+    ok: z.boolean(), city: z.string().nullable(), total_matches: z.number(),
+    restaurants: z.array(z.looseObject({
+      restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), description: z.string(),
+      rating: z.number(), price_band: z.number(), is_open: z.boolean(), eta_minutes: z.number(),
+      matching_dishes: z.array(z.looseObject(dishFields)),
+    })),
+  }),
+  get_menu: z.looseObject({
+    ok: z.boolean(), restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(),
+    is_open: z.boolean(), delivers_to_you: z.boolean(),
+    dishes: z.array(z.looseObject({ ...dishFields, jain_friendly: z.boolean(), allowed: z.boolean(), blocked_reasons: reasons })),
+  }),
+  add_to_cart: cart,
+  view_cart: cart,
+  preview_order: z.looseObject({
+    ok: z.boolean(), confirmation_id: z.string(), expires_at: z.string(), restaurant_id: z.string(),
+    restaurant_name: z.string(), items: z.array(item), total: z.number(), eta_minutes: z.number(), address: z.string(),
+    requires_second_confirmation: z.boolean(), reasons,
+  }),
+  place_order: z.looseObject({
+    ok: z.boolean(), status: z.enum(["placed", "needs_second_confirmation"]), order_placed: z.boolean(),
+    order_id: z.string().nullable(), confirmation_id: z.string().nullable(), reasons, total: z.number(), message: z.string(),
+  }),
+  track_order: order,
+  cancel_order: order,
+};

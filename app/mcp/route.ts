@@ -1,0 +1,38 @@
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { getDb } from "@/db";
+import { bearer, findToken } from "@/lib/auth";
+import { createMcpServer } from "@/lib/mcp/server";
+
+export const dynamic = "force-dynamic";
+
+// Safe to open to any origin: only the Authorization header is read, never cookies.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-headers": "authorization, content-type, mcp-protocol-version",
+};
+
+export function OPTIONS() {
+  return new Response(null, { status: 204, headers: CORS });
+}
+
+// Stateless: no session id, so any server instance can answer. GET gets a 405 from Next.js.
+export async function POST(request: Request) {
+  const db = getDb();
+  const user = await findToken(db, bearer(request));
+  if (!user) {
+    return Response.json({ error: "Send a valid bearer token." }, { status: 401, headers: { ...CORS, "www-authenticate": "Bearer" } });
+  }
+  const body = await request.text();
+  if (body.length > 100_000) return Response.json({ error: "Body too large." }, { status: 413, headers: CORS });
+
+  // The library rejects clients that do not list both types; plain JSON clients are fine here.
+  const headers = new Headers(request.headers);
+  headers.set("accept", "application/json, text/event-stream");
+
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await createMcpServer(db, user.userId).connect(transport);
+  const response = await transport.handleRequest(new Request(request.url, { method: "POST", headers, body }));
+  for (const [name, value] of Object.entries(CORS)) response.headers.set(name, value);
+  return response;
+}

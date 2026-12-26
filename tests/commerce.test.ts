@@ -165,3 +165,8 @@ describe("cart and order", () => {
     expect(await trackOrder(db, u, late)).toMatchObject({ status: "PREPARING" });
   });
 });
+
+test("allergy phrasing and lists", () => {
+  expect(normalizeAllergens(["peanut, soy", "nut allergy", "gluten-free", "lactose intolerant"]))
+    .toEqual({ known: ["dairy", "gluten", "peanut", "soy", "tree_nut"], unknown: [] });
+});

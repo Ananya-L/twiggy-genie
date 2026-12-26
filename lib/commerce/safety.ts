@@ -19,8 +19,10 @@ const isKnown = (w: string): w is Allergen => (ALLERGENS as readonly string[]).i
 export function normalizeAllergens(words: string[]) {
   const known = new Set<Allergen>();
   const unknown = new Set<string>();
-  for (const raw of words.slice(0, 20)) {
-    const word = raw.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/[ -]+/g, "_").slice(0, 30);
+  // "peanut, soy" is two allergies, and "nut allergy" or "gluten free" name the allergen first.
+  for (const raw of words.flatMap((w) => w.split(/[,;/&]| and /i))) {
+    const word = raw.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/[ -]+/g, "_")
+      .replace(/_(allergy|allergies|allergic|free|intolerance|intolerant)$/, "").slice(0, 30);
     if (NOTHING.has(word)) continue;
     const singular = word.replace(/s$/, "");
     const hit = [word, singular].find((w) => isKnown(w) || Object.hasOwn(ALIASES, w)) ?? word;
