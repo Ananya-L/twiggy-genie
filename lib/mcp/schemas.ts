@@ -3,7 +3,8 @@ import { DIETS } from "../../db/schema";
 import { DIET_SPELLINGS } from "../profile";
 
 const id = z.string().min(1).max(64);
-const words = z.array(z.string().max(40)).max(20);
+const words = z.preprocess((v) => (typeof v === "string" ? v.split(",") : v), z.array(z.string().max(40)).max(20));
+const flag = z.preprocess((v) => (v === "true" ? true : v === "false" ? false : v), z.boolean());
 
 // Some clients send numbers as text and diets in their own spelling.
 const num = <S extends z.ZodType>(schema: S) =>
@@ -16,7 +17,7 @@ export const inputs = {
     query: z.string().max(100).optional().describe("Words from a dish, restaurant or cuisine name"),
     cuisine: z.string().max(40).optional(),
     diet: diet.optional().describe("Narrows the profile diet, never widens it"),
-    veg: z.boolean().optional().describe("Same as diet: veg"),
+    veg: flag.optional().describe("Same as diet: veg"),
     max_price: num(z.number().positive()).optional().describe("Highest price of one dish, in rupees"),
     min_rating: num(z.number().min(0).max(5)).optional(),
     max_eta_minutes: num(z.number().positive()).optional().describe("Preparation plus travel"),
@@ -24,7 +25,7 @@ export const inputs = {
     max_spice: num(z.number().int().min(0).max(5)).optional(),
     exclude_allergens: words.optional(),
     city: z.string().max(40).optional().describe("Defaults to the user's city"),
-    open_now: z.boolean().optional().describe("Default true"),
+    open_now: flag.optional().describe("Default true"),
   }),
   get_menu: z.strictObject({ restaurant_id: id }),
   add_to_cart: z.strictObject({
@@ -32,7 +33,7 @@ export const inputs = {
     restaurant_id: id.optional().describe("Not needed: the dish id already names its restaurant"),
     quantity: num(z.number().int().min(0).max(50)).default(1),
     mode: z.enum(["add", "set"]).default("add").describe("set replaces the quantity; set 0 removes the dish"),
-    replace_cart: z.boolean().optional().describe("Empty a cart from another restaurant. Ask the user first"),
+    replace_cart: flag.optional().describe("Empty a cart from another restaurant. Ask the user first"),
     avoid_allergens: words.optional().describe("Allergies the user mentioned in this conversation"),
   }),
   view_cart: z.strictObject({}),
@@ -73,6 +74,7 @@ export const outputs = {
       rating: z.number(), price_band: z.number(), is_open: z.boolean(), eta_minutes: z.number(),
       matching_dishes: z.array(z.looseObject(dishFields)),
     })),
+    note: z.string().optional(),
   }),
   get_menu: z.looseObject({
     ok: z.boolean(), restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(),

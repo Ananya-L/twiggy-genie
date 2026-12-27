@@ -14,6 +14,23 @@ export type SearchFilters = {
 
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.map((w) => w.replace(/(?<=..)s$/, "")) ?? [];
 
+// Words people add that name no dish: "veg lunch", "South Indian food", "something healthy".
+const FILLER = new Set(["a", "an", "the", "some", "something", "any", "food", "dish", "dishe", "item", "meal", "lunch", "dinner", "breakfast", "order", "me", "for"]);
+
+/** Splits a free-text query into words to match and the filters hidden in it. */
+function readQuery(query: string) {
+  const text = query.toLowerCase().replace(/non[ -]?veg(etarian)?/g, " ");
+  const all = words(text);
+  const has = (w: string) => all.includes(w);
+  const mild = /(less|not|no|non)[ -]?spicy/.test(text) || has("mild");
+  return {
+    wanted: all.filter((w) => !FILLER.has(w) && !["veg", "vegetarian", "jain", "spicy", "mild", "less", "not"].includes(w)),
+    diet: has("jain") ? ("jain" as const) : has("veg") || has("vegetarian") ? ("veg" as const) : undefined,
+    minSpice: has("spicy") && !mild ? 3 : undefined,
+    maxSpice: mild ? 2 : undefined,
+  };
+}
+
 /** Filters can only narrow what the profile already allows. */
 export async function searchRestaurants(db: Db, userId: string, f: SearchFilters = {}) {
   const user = await getUser(db, userId);
@@ -21,7 +38,11 @@ export async function searchRestaurants(db: Db, userId: string, f: SearchFilters
   const eater = eaterFor(user, [...cart.avoidAllergens, ...(f.excludeAllergens ?? [])]);
   const city = f.city ? parseCity(f.city) : user.city;
   const openNow = f.openNow ?? true;
-  const wanted = words(f.query ?? "");
+  const asked = readQuery(f.query ?? "");
+  const wanted = asked.wanted;
+  const minSpice = f.minSpice ?? asked.minSpice;
+  const maxSpice = f.maxSpice ?? asked.maxSpice;
+  const named = new Set<string>(); // dish ids whose own name matches the query
 
   const rows = city ? await db.select({ r: restaurants, d: dishes }).from(dishes)
     .innerJoin(restaurants, eq(restaurants.id, dishes.restaurantId))
@@ -33,23 +54,39 @@ export async function searchRestaurants(db: Db, userId: string, f: SearchFilters
     if (f.cuisine && !r.cuisine.toLowerCase().includes(f.cuisine.trim().toLowerCase())) continue;
     if (f.minRating !== undefined && r.rating < f.minRating) continue;
     if (violations(eater, d).length || (f.diet && !dietAllows(f.diet, d))) continue;
+    if (asked.diet && !dietAllows(asked.diet, d)) continue;
     if (f.maxPrice !== undefined && d.price > f.maxPrice) continue;
-    if (f.minSpice !== undefined && d.spiceLevel < f.minSpice) continue;
-    if (f.maxSpice !== undefined && d.spiceLevel > f.maxSpice) continue;
+    if (minSpice !== undefined && d.spiceLevel < minSpice) continue;
+    if (maxSpice !== undefined && d.spiceLevel > maxSpice) continue;
     const eta = etaMinutes(d.prepMinutes, r, user);
     if (f.maxEtaMinutes !== undefined && eta > f.maxEtaMinutes) continue;
     const text = new Set(words(`${d.name} ${r.name} ${r.cuisine}`));
     if (!wanted.every((w) => text.has(w))) continue;
+    const name = new Set(words(d.name));
+    if (wanted.length && wanted.every((w) => name.has(w))) named.add(d.id);
     const entry = matches.get(r.id) ?? { r, dishes: [] };
     entry.dishes.push({ d, eta });
     matches.set(r.id, entry);
   }
 
+  // When some dish is really called what was asked for, show those and not the rest of the menu.
+  if (named.size) {
+    for (const [id, entry] of matches) {
+      entry.dishes = entry.dishes.filter((x) => named.has(x.d.id));
+      if (!entry.dishes.length) matches.delete(id);
+    }
+  }
   const found = [...matches.values()].sort((a, b) => b.r.rating - a.r.rating || a.r.id.localeCompare(b.r.id));
+  const note = !found.length && eater.unverified.some((w) => w !== "fish")
+    ? "An allergy on this profile has no tag in the menu data, so no dish can be shown as safe. Tell the user this; do not say there are no restaurants."
+    : found.length && wanted.length && !named.size
+      ? "No dish is named like the query. These matched the restaurant or cuisine name, so say so before suggesting a dish."
+      : undefined;
   return {
     ok: true as const,
     city: city ?? null,
     total_matches: found.length,
+    ...(note ? { note } : {}),
     restaurants: found.slice(0, 10).map(({ r, dishes: list }) => {
       // The same name repeats at different prices, so show each name once.
       const best = new Map<string, (typeof list)[number]>();

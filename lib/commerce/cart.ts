@@ -121,7 +121,8 @@ export function addToCart(db: Db, userId: string, input: AddInput) {
     const mine = and(eq(cartItems.userId, userId), eq(cartItems.dishId, dishId));
     const [existing] = await tx.select().from(cartItems).where(mine);
     const have = existing?.quantity ?? 0;
-    const want = mode === "set" ? quantity : have + quantity;
+    // "quantity 0" means remove, whatever the mode says.
+    const want = mode === "set" || quantity === 0 ? quantity : have + quantity;
     if (want > MAX_QUANTITY) return fail("QUANTITY_LIMIT");
 
     // Lowering or removing is always allowed.

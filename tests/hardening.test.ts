@@ -25,6 +25,7 @@ test("tool inputs forgive types, not keys", () => {
   expect(inputs.add_to_cart.safeParse({ dish_id: "D0001", quantity: null }).success).toBe(false);
   expect(inputs.add_to_cart.safeParse({ dish_id: "D0001", qty: 2 }).success).toBe(false);
   expect(inputs.search_restaurants.parse({ diet: "Vegetarian", max_price: "300" })).toEqual({ diet: "veg", max_price: 300 });
+  expect(inputs.search_restaurants.parse({ open_now: "true", exclude_allergens: "peanut" })).toEqual({ open_now: true, exclude_allergens: ["peanut"] });
 });
 
 test("more ways to say yes, still nothing with a change in it", () => {

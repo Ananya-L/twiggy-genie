@@ -12,6 +12,20 @@ const CORS = {
   "access-control-allow-headers": "authorization, content-type, mcp-protocol-version",
 };
 
+// Many LLM clients send null for an optional argument they have no value for. Treat it as left out.
+function withoutNulls(body: string) {
+  try {
+    const json = JSON.parse(body);
+    for (const message of [json].flat()) {
+      const args = message?.method === "tools/call" ? message.params?.arguments : undefined;
+      for (const [key, value] of Object.entries(args ?? {})) if (value === null) delete args[key];
+    }
+    return JSON.stringify(json);
+  } catch {
+    return body; // the library reports the parse error
+  }
+}
+
 export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS });
 }
@@ -32,7 +46,7 @@ export async function POST(request: Request) {
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await createMcpServer(db, user.userId).connect(transport);
-  const response = await transport.handleRequest(new Request(request.url, { method: "POST", headers, body }));
+  const response = await transport.handleRequest(new Request(request.url, { method: "POST", headers, body: withoutNulls(body) }));
   for (const [name, value] of Object.entries(CORS)) response.headers.set(name, value);
   return response;
 }

@@ -21,6 +21,11 @@ beforeAll(async () => {
   await seed(db);
 }, 60_000);
 
+const viewCartAfter = async (database: Db, user: string, dishId: string) => {
+  const result = await addToCart(database, user, { dishId, quantity: 2 });
+  return "items" in result ? result.items : [];
+};
+
 async function person(city: City = "Bengaluru", extra: Partial<typeof schema.users.$inferInsert> = {}) {
   const [lat, lng] = CITIES[city];
   const [u] = await db.insert(schema.users)
@@ -169,4 +174,20 @@ describe("cart and order", () => {
 test("allergy phrasing and lists", () => {
   expect(normalizeAllergens(["peanut, soy", "nut allergy", "gluten-free", "lactose intolerant"]))
     .toEqual({ known: ["dairy", "gluten", "peanut", "soy", "tree_nut"], unknown: [] });
+});
+
+test("search reads plain requests and says why it matched or found nothing", async () => {
+  const veg = await person("Bengaluru", { diet: "veg" });
+  for (const query of ["spicy", "veg lunch", "South Indian food", "something spicy"]) {
+    expect((await searchRestaurants(db, veg, { query })).total_matches, query).toBeGreaterThan(0);
+  }
+  const biryani = await searchRestaurants(db, veg, { query: "biryani" });
+  const named = biryani.restaurants.every((r) => r.matching_dishes.every((d) => /biryani/i.test(d.name)));
+  expect(named || Boolean(biryani.note)).toBe(true);
+  const onion = await person("Pune", { unverifiedAllergens: ["onion"] });
+  expect((await searchRestaurants(db, onion, {})).note).toMatch(/no tag in the menu data/);
+  const safe = dish((d) => d.veg_type === "veg" && !d.allergens.length);
+  expect((await viewCartAfter(db, veg, safe)).length).toBe(1);
+  const emptied = await addToCart(db, veg, { dishId: safe, quantity: 0 });
+  expect("items" in emptied && emptied.items).toEqual([]);
 });
