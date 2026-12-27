@@ -35,7 +35,9 @@ export async function POST(request: Request) {
   const db = getDb();
   const user = await findToken(db, bearer(request));
   if (!user) {
-    return Response.json({ error: "Send a valid bearer token." }, { status: 401, headers: { ...CORS, "www-authenticate": "Bearer" } });
+    // Tells an OAuth client where to sign in. A pasted bearer token works as before.
+    const where = `Bearer resource_metadata="${new URL(request.url).origin}/.well-known/oauth-protected-resource"`;
+    return Response.json({ error: "Send a valid bearer token." }, { status: 401, headers: { ...CORS, "www-authenticate": where, "access-control-expose-headers": "www-authenticate" } });
   }
   // Far above what a person or a test run does; it only stops a runaway client.
   if (!(await withinLimit(db, `mcp:${user.userId}`, 600, 60))) {

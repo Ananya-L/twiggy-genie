@@ -5,9 +5,9 @@ import { profileColumns, profileSchema } from "@/lib/profile";
 import { signIn } from "@/lib/session";
 
 const PEOPLE: Record<string, object> = {
-  veg: { diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 500 },
-  jain: { diet: "jain", allergens: ["gluten"], city: "Mumbai", budget: 600 },
-  nonveg: { diet: "nonveg", allergens: ["shellfish"], city: "Chennai", budget: 800 },
+  veg: { diet: "veg", allergens: [], city: "Bengaluru", budget: 500 },
+  jain: { diet: "jain", allergens: [], city: "Mumbai", budget: 600 },
+  nonveg: { diet: "nonveg", allergens: [], city: "Chennai", budget: 800 },
 };
 
 // "Try the demo": a new throwaway user each time, so visitors never share a cart and no password is published.

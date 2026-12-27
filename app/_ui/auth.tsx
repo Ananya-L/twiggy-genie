@@ -7,9 +7,9 @@ const Hero3D = dynamic(() => import("./hero3d"), { ssr: false, loading: () => <d
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"];
 const PEOPLE = [
-  ["veg", "Vegetarian, peanut allergy", "Bengaluru, ₹500 budget"],
-  ["jain", "Jain, no gluten", "Mumbai, ₹600 budget"],
-  ["nonveg", "Non-veg, no shellfish", "Chennai, ₹800 budget"],
+  ["veg", "Vegetarian", "Bengaluru, ₹500 budget"],
+  ["jain", "Jain", "Mumbai, ₹600 budget"],
+  ["nonveg", "Non-veg", "Chennai, ₹800 budget"],
 ];
 const STEPS = ["Placed", "Accepted", "Preparing", "On the way", "Delivered"];
 

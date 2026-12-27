@@ -185,3 +185,20 @@ export const addresses = pgTable("addresses", {
   address: text("address").notNull(),
   city: text("city").notNull(),
 }, (t) => [index("addresses_user").on(t.userId)]);
+
+// Sign-in for outside assistants (OAuth 2.1 with PKCE). Clients register themselves and get nothing until a person approves.
+export const oauthClients = pgTable("oauth_clients", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  redirectUris: list("redirect_uris"),
+});
+
+export const oauthCodes = pgTable("oauth_codes", {
+  hash: text("hash").primaryKey(),
+  clientId: text("client_id").notNull().references(() => oauthClients.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  redirectUri: text("redirect_uri").notNull(),
+  challenge: text("challenge").notNull(),
+  expiresAt: at("expires_at").notNull(),
+  usedAt: at("used_at"),
+});

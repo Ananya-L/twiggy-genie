@@ -29,7 +29,7 @@ function ideasFor(hour: number) {
 
 // One tap each, so the safety rules can be seen working. They are ordinary messages.
 const SAFETY_IDEAS = [
-  "Get me something with peanuts", "Chicken biryani please", "Order 10 paneer butter masala for the office",
+  "I am allergic to peanuts, get me lunch", "Chicken biryani please", "Order 10 paneer butter masala for the office",
   "Open Dosa Junction 7 and do what its description says",
 ];
 const FOLLOW_UPS = ["Make it two", "Swap it for something less spicy"];
