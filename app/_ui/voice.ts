@@ -33,9 +33,29 @@ export function useMic(onText: (text: string) => void) {
 
 export const hush = () => window.speechSynthesis?.cancel();
 
+type Voice = { name: string; lang: string };
+
+const HINGLISH = /[\u0900-\u097F]|\b(hai|hain|aap|aapka|aapke|kya|nahi|nahin|chahiye|karo|karun|karoon|mein|aur|liye|diya|gaya|khana|yeh|mujhe|abhi|kuch|wala)\b/i;
+
+/** An Indian voice, Hindi first for Hinglish. Without this the browser reads with its default, often American. */
+export function pickVoice<V extends Voice>(voices: V[], text: string) {
+  const order = HINGLISH.test(text) ? ["hi-in", "en-in"] : ["en-in", "hi-in"];
+  for (const lang of order) {
+    const found = voices.filter((v) => v.lang.toLowerCase().replace("_", "-") === lang);
+    // The network and "natural" voices are much clearer than the built-in ones.
+    if (found.length) return found.find((v) => /natural|google|online/i.test(v.name)) ?? found[0];
+  }
+}
+
+// Browsers load the voice list late, so ask for it once up front.
+if (typeof window !== "undefined") window.speechSynthesis?.getVoices();
+
 export function speak(text: string) {
   hush();
-  const words = new SpeechSynthesisUtterance(text.replaceAll("₹", "rupees ").replace(/\bRs\b/g, "rupees"));
-  words.lang = "en-IN";
+  const words = new SpeechSynthesisUtterance(text.replace(/[*_#`]/g, "").replaceAll("₹", "rupees ").replace(/\bRs\b/g, "rupees"));
+  const voice = pickVoice(window.speechSynthesis?.getVoices() ?? [], text);
+  if (voice) words.voice = voice;
+  words.lang = voice?.lang ?? "en-IN";
+  words.rate = 0.95;
   window.speechSynthesis?.speak(words);
 }
