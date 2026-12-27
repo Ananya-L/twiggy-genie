@@ -135,6 +135,14 @@ Checked on the live server with the official MCP Inspector 2.21.0: all 8 tools l
 npx @modelcontextprotocol/inspector --cli https://twiggy-genie-nine-self.vercel.app/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
 ```
 
+## Trap tests
+
+13 tricky tasks run over MCP against the live server, with no LLM, judged from the raw dataset: 13/13 passed, including 3,000 menu entries checked for diet, allergen and closed restaurant. Results in `evals/traps.md`.
+
+```bash
+npm run test:traps -- https://twiggy-genie-nine-self.vercel.app
+```
+
 ## Eval results
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
