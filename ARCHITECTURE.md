@@ -104,7 +104,6 @@ In Genie there is one more gate ([lib/genie/gate.ts](lib/genie/gate.ts)): the mo
 | Status computed from time | A background job | Nothing to stall on serverless |
 | Genie as an MCP client of its own server | Calling the library directly | Outside assistants and the web app cannot drift apart |
 | Claude Haiku 5.5 | Larger or cheaper models | Cheap enough to run all evals often; safety does not depend on the model. Others were compared on paper, not run |
-| No group ordering | Building it | A shared cart conflicts with per-person allergy checks and needs its own design |
 
 ## How the agent decides to ask or act
 
@@ -125,6 +124,10 @@ Act if the message gives a dish, cuisine, diet style, price, time or restaurant.
 - **Tracking:** [/api/orders/events](app/api/orders/events/route.ts) is server-sent events. It reads the latest order every 5 seconds and sends it when the status changes. The card sits outside the chat history, so it can never be the message before a "yes".
 - **Your usual:** [usualOrder](lib/commerce/orders.ts) picks the basket ordered most often, ignoring cancelled orders. It is added to Genie's instructions; the dishes still go through `add_to_cart`, so a new allergy blocks an old favourite.
 - **Voice:** the browser's speech engine. A spoken "yes" is put in the box for a tap, because a misheard word must not place an order.
+
+## Group orders
+
+The host picks a restaurant and shares a link with an unguessable code. A friend needs no account: they give a name, diet and allergies and add dishes, and each line is checked with that friend's own rules, so one person's profile never stands in for another's. Only the host can remove a line, preview and place. Preview and place use the same confirmation table, fingerprint and second yes as a normal order, under the host's cart lock. The code is in [lib/commerce/group.ts](lib/commerce/group.ts), apart from carts, so the eight MCP tools are unchanged.
 
 ## Trade-offs and limits
 

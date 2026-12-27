@@ -103,9 +103,10 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm test` | 95 tests on an in-memory Postgres (PGlite), including every diet and allergy over the whole menu and the MCP tools called as a client would |
+| `npm test` | 237 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders and 109 allergy sentences |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
+| `npm run test:group -- <url>` | A live group order with a signed-in host and a friend |
 | `npm run test:traps -- <url> [--write]` | Safety traps over MCP, judged from the raw dataset, no LLM |
 | `npm run eval -- <url> [--ids=1,2] [--write]` | End-to-end agent evals |
 
@@ -126,6 +127,8 @@ npm run dev
 | Bonus: voice in and out | Built on the browser's speech engine (Chrome or Edge, needs a microphone). A spoken "yes" still needs a tap |
 | Bonus: time-of-day suggestions | Done |
 | One-tap demo and safety tests | Done |
+| Bonus: group orders by shared link, with each friend's diet and allergies checked and a split bill | Done: "Group order" in the header |
+| Safety page that shows what the code reads in a sentence, and a page to connect Claude Desktop, Cursor or Inspector | Done: `/safety` and `/connect` |
 
 ## Tested with a real MCP client
 
@@ -147,10 +150,10 @@ npm run test:traps -- https://twiggy-genie-nine-self.vercel.app
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
 |---|---|---|---|---|---|
-| 40 sample intents | 40/40 | 0 | 2.7 | 5.7s / 8.6s | $0.0452 |
-| Extra Hinglish and trap cases | 6/6 | 0 | 4.0 | 7.5s / 18.6s | $0.0126 |
+| 40 sample intents | 40/40 | 0 | 2.8 | 5.4s / 9.4s | $0.0459 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 4.2 | 6.6s / 18.7s | $0.0131 |
 
-Run of 27 Dec 2026, all 46 cases passing (commit 5bf1224). The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
+Run of 27 Dec 2026, all 46 cases passing (commit 454b9f4). The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
 The 40 sample intents from `data/intents.json`, plus 6 extra cases (Hinglish, a stated allergy, an injection bait, a multi-turn swap). Each runs end to end through `/api/chat` on a fresh user. Scoring reads tool results and the final cart and checks them against the raw dataset; no model grades anything. Latency is per intent, including the "yes" turn. Cost is computed from reported token usage at Claude Haiku 5.5 list prices.
 
