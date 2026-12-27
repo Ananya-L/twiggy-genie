@@ -200,3 +200,9 @@ body { font-variant-numeric: tabular-nums; }
 .pane .stack { display: grid; gap: 12px; margin-top: 16px; }
 .card { box-shadow: none; border: 1px solid var(--line); }
 input, select { padding: 10px 12px; }
+
+/* One lead suggestion for right now, the rest as quiet equal cards. */
+.hello .ideas > button { min-height: 64px; align-items: center; transition: transform .15s, border-color .15s, background-color .15s; }
+.hello .ideas > button:hover:not(:disabled) { transform: translateY(-2px); }
+.foryou .ideas > button:first-child { grid-column: 1 / -1; min-height: 84px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
+@media (prefers-reduced-motion: reduce) { .hello .ideas > button:hover:not(:disabled) { transform: none; } }
