@@ -14,6 +14,7 @@
     "test:race": "tsx --env-file=.env scripts/race.ts",
     "test:contract": "tsx scripts/contract.ts",
     "test:traps": "tsx scripts/traps.ts",
+    "test:group": "tsx scripts/group.ts",
     "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {

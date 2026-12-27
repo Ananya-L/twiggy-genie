@@ -1,6 +1,7 @@
 "use client";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { split } from "@/lib/commerce/split";
 import { send } from "../../_ui/api";
 
 type Line = { id: string; member: string; name: string; quantity: number; line_total: number };
@@ -89,6 +90,9 @@ export default function GroupOrder() {
           </div>
         ))}
         <div className="row total"><strong>Total</strong><strong>₹{group.total}</strong></div>
+        {split(group.items).length > 1 && (
+          <p className="note">Each person&apos;s share: {split(group.items).map((p) => `${p.member} ₹${p.amount}`).join(", ")}</p>
+        )}
         {group.is_host && !group.ended && group.items.length > 0 && (
           preview && preview.total === group.total ? (
             <>
