@@ -104,7 +104,7 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm test` | 257 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders, OAuth sign-in and 109 allergy sentences |
+| `npm test` | 335 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders, OAuth sign-in and 109 allergy sentences |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
 | `npm run test:oauth -- <url>` | OAuth sign-in as an outside assistant does it |
