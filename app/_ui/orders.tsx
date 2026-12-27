@@ -45,6 +45,7 @@ export function Orders({ onReorder }: { onReorder: () => void }) {
           <div className="row">
             <span className="note">{o.status.replaceAll("_", " ").toLowerCase()} · {new Date(o.placed_at).toLocaleString()}</span>
             <span className="actions">
+              <a href={`/orders/${o.order_id}`}>Receipt</a>
               {(o.status === "PLACED" || o.status === "ACCEPTED") && <button className="quiet small" onClick={() => cancel(o.order_id)}>Cancel</button>}
               <button className="small" onClick={() => again(o)}>Order again</button>
             </span>

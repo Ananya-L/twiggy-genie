@@ -18,6 +18,16 @@ export function Browse({ onCart }: { onCart: () => void }) {
   const [menu, setMenu] = useState<{ restaurant_id: string; name: string; dishes: Dish[] }>();
   const [note, setNote] = useState("");
   const [replace, setReplace] = useState<string>();
+  // Favourites are kept in this browser only.
+  const [stars, setStars] = useState<string[]>([]);
+  useEffect(() => {
+    try { setStars(JSON.parse(localStorage.getItem("twiggy-favourites") ?? "[]")); } catch { /* storage is off or damaged */ }
+  }, []);
+  function star(id: string) {
+    const next = stars.includes(id) ? stars.filter((s) => s !== id) : [...stars, id];
+    setStars(next);
+    try { localStorage.setItem("twiggy-favourites", JSON.stringify(next)); } catch { /* storage is off */ }
+  }
 
   useEffect(() => {
     const query = new URLSearchParams(Object.entries(filters).filter(([, v]) => v));
@@ -87,12 +97,17 @@ export function Browse({ onCart }: { onCart: () => void }) {
           {!list && <p className="note">Loading restaurants…</p>}
           {list?.length === 0 && <p className="note">Nothing safe for you matches these filters. Try removing one.</p>}
           <div className="places">
-            {list?.map((r) => (
-              <button key={r.restaurant_id} className="place" onClick={() => open(r.restaurant_id)}>
-                <strong>{r.name}</strong>
-                <span>{r.cuisine}</span>
-                <span className="note">{r.rating} stars, {r.eta_minutes} min, {"₹".repeat(r.price_band)}{r.is_open ? "" : ", closed"}</span>
-              </button>
+            {list && [...list].sort((a, b) => Number(stars.includes(b.restaurant_id)) - Number(stars.includes(a.restaurant_id))).map((r) => (
+              <div key={r.restaurant_id} className="starred">
+                <button className="place" onClick={() => open(r.restaurant_id)}>
+                  <strong>{r.name}</strong>
+                  <span>{r.cuisine}</span>
+                  <span className="note">{r.rating} stars, {r.eta_minutes} min, {"₹".repeat(r.price_band)}{r.is_open ? "" : ", closed"}</span>
+                </button>
+                <button className="star" aria-pressed={stars.includes(r.restaurant_id)} aria-label={`Favourite ${r.name}`} onClick={() => star(r.restaurant_id)}>
+                  {stars.includes(r.restaurant_id) ? "★" : "☆"}
+                </button>
+              </div>
             ))}
           </div>
         </>

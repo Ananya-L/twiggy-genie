@@ -19,7 +19,7 @@ export default function Hero3D() {
       setFailed(true);
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(Math.max(window.devicePixelRatio, 1.5), 2)); // at least 1.5, so edges stay smooth on ordinary screens
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -142,12 +142,12 @@ export default function Hero3D() {
     });
     const crust = painted(dosaTexture, { side: THREE.DoubleSide, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.3, bumpScale: 1.2 });
     const roll = (radius: number, length: number, from: number, sweep: number) => {
-      const geometry = new THREE.CylinderGeometry(radius, radius * 0.76, length, 72, 60, true, from, sweep);
+      const geometry = new THREE.CylinderGeometry(radius, radius * 0.76, length, 180, 60, true, from, sweep);
       const spots = geometry.attributes.position;
       for (let i = 0; i < spots.count; i++) {
         const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i);
         const wave = 1 + 0.012 * Math.sin(y * 5 + x * 6);
-        const torn = Math.abs(y) > length / 2 - 0.05 ? 0.07 * Math.sin(Math.atan2(z, x) * 5) + 0.03 * Math.sin(Math.atan2(z, x) * 13) : 0;
+        const torn = Math.abs(y) > length / 2 - 0.05 ? 0.018 * Math.sin(Math.atan2(z, x) * 3) : 0; // a gently uneven lip, never a saw edge
         spots.setXYZ(i, x * wave, y + torn, z * wave);
       }
       // a part-roll uses only that part of the texture, or the pattern is squeezed into streaks
@@ -166,7 +166,7 @@ export default function Hero3D() {
     add(roll(0.545, 4.9, -0.9, 1.5), painted(dosaTexture, { side: THREE.DoubleSide, roughness: 0.4, clearcoat: 0.4, color: "#e2a960" }), 0, 0, 0, dosa).rotation.z = -Math.PI / 2;
     const potato = painted(paint("#e2b51f", [["#f4d65a", 120, 40], ["#a97c0c", 90, 18], ["#5c7a1e", 40, 9]]), { roughness: 0.8 });
     for (const [end, r] of [[2.5, 0.42], [-2.5, 0.3]]) {
-      for (let i = 0; i < 16; i++) add(new THREE.IcosahedronGeometry(between(0.06, 0.11), 1), potato, end * between(0.93, 0.98), between(-r, r) * 0.45, between(-r, r) * 0.6, dosa);
+      for (let i = 0; i < 16; i++) add(new THREE.IcosahedronGeometry(between(0.06, 0.11), 3), potato, end * between(0.93, 0.98), between(-r, r) * 0.45, between(-r, r) * 0.6, dosa);
     }
 
     // Two medu vada: fat, craggy rings, fried darker where the batter sticks out

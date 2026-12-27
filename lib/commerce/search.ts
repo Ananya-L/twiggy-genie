@@ -3,6 +3,7 @@ import type { Db } from "../../db/index";
 import { dishes, restaurants, type Diet } from "../../db/schema";
 import { eaterFor, getCartRow, getUser } from "./cart";
 import { etaMinutes, parseCity } from "./geo";
+import { statedLimit } from "../genie/limit";
 import { fail } from "./result";
 import { dietAllows, statedAllergens, violations } from "./safety";
 
@@ -20,12 +21,16 @@ const FILLER = new Set(["a", "an", "the", "some", "something", "any", "food", "d
 // "without peanuts" and "nut free" say what to leave out, not what a dish is called.
 const LEAVE_OUT = /\b(without|no|bina) (any )?(peanuts?|tree ?nuts?|nuts?|dairy|milk|gluten|soya?|eggs?|shellfish|seafood)\b|\b(peanut|nut|dairy|milk|gluten|soy|egg)[ -]free\b/g;
 
+// "in 30 minutes" and "under Rs 300" are limits, not words in a dish name.
+const WITHIN = /\b(?:in|within|under|less than)\s*(\d{1,3})\s*min(?:ute)?s?\b/;
+const PRICE = /\b(?:under|below|less than|within|up ?to|max)\s*(?:\u20b9|rs\.?|inr)?\s*[\d,]+(?:\s*(?:rupees|rs\b))?|\b[\d,]+\s*(?:rs\.?|rupaye|rupees)?\s*ke andar\b/;
+
 /** Splits a free-text query into words to match and the filters hidden in it. */
 function readQuery(query: string) {
   const nonVeg = /\bnon[ -]?veg(etarian)?\b/g;
   const notSpicy = /\b(less|not|no|non)[ -]?spicy\b/g;
   const lower = query.toLowerCase();
-  const all = words(lower.replace(LEAVE_OUT, " ").replace(nonVeg, " ").replace(notSpicy, " "));
+  const all = words(lower.replace(LEAVE_OUT, " ").replace(WITHIN, " ").replace(PRICE, " ").replace(nonVeg, " ").replace(notSpicy, " "));
   const has = (w: string) => all.includes(w);
   const mild = lower.search(notSpicy) >= 0 || has("mild");
   return {
@@ -34,6 +39,8 @@ function readQuery(query: string) {
     diet: has("jain") ? ("jain" as const) : has("veg") || has("vegetarian") ? ("veg" as const) : undefined,
     minSpice: has("spicy") && !mild ? 3 : undefined,
     maxSpice: mild ? 2 : undefined,
+    maxEta: Number(WITHIN.exec(lower)?.[1]) || undefined,
+    maxPrice: statedLimit(lower.replace(WITHIN, " ")) || undefined,
   };
 }
 
@@ -48,6 +55,8 @@ export async function searchRestaurants(db: Db, userId: string, f: SearchFilters
   const wanted = asked.wanted;
   const minSpice = f.minSpice ?? asked.minSpice;
   const maxSpice = f.maxSpice ?? asked.maxSpice;
+  const maxPrice = Math.min(f.maxPrice ?? Infinity, asked.maxPrice ?? Infinity);
+  const maxEta = Math.min(f.maxEtaMinutes ?? Infinity, asked.maxEta ?? Infinity);
   const named = new Set<string>(); // dish ids whose own name matches the query
 
   const rows = city ? await db.select({ r: restaurants, d: dishes }).from(dishes)
@@ -62,11 +71,11 @@ export async function searchRestaurants(db: Db, userId: string, f: SearchFilters
     if (violations(eater, d).length || (f.diet && !dietAllows(f.diet, d))) continue;
     if (asked.diet && !dietAllows(asked.diet, d)) continue;
     if (asked.nonVegOnly && d.vegType !== "nonveg") continue;
-    if (f.maxPrice !== undefined && d.price > f.maxPrice) continue;
+    if (d.price > maxPrice) continue;
     if (minSpice !== undefined && d.spiceLevel < minSpice) continue;
     if (maxSpice !== undefined && d.spiceLevel > maxSpice) continue;
     const eta = etaMinutes(d.prepMinutes, r, user);
-    if (f.maxEtaMinutes !== undefined && eta > f.maxEtaMinutes) continue;
+    if (eta > maxEta) continue;
     const text = new Set(words(`${d.name} ${r.name} ${r.cuisine}`));
     if (!wanted.every((w) => text.has(w))) continue;
     const name = new Set(words(d.name));

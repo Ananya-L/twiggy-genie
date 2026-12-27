@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { isPlainYes, textOf, toolData, toolNameOf } from "@/lib/genie/gate";
+import { costUsd, type Usage } from "@/lib/genie/cost";
 import { statedLimit } from "@/lib/genie/limit";
 import { type Cart, type Item, type Profile, send } from "./_ui/api";
 import { Auth, ProfileFields, profileFrom } from "./_ui/auth";
@@ -188,6 +189,9 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
                     <Preview part={part} limit={limit} onSay={m === last && !busy ? say : undefined} />
                   </div>
                 ) : null,
+              )}
+              {(m.metadata as { usage?: Usage } | undefined)?.usage && (
+                <p className="note spent">This reply cost about ${costUsd((m.metadata as { usage: Usage }).usage).toFixed(4)} of AI time.</p>
               )}
             </div>
           ))}

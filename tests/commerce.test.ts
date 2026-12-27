@@ -224,3 +224,14 @@ test("an outside client can lower an asked total but not raise it, and search un
   const found = await searchRestaurants(db, user, { query: "dessert without peanuts" }) as { total_matches: number };
   expect(found.total_matches).toBeGreaterThan(0);
 });
+
+test("a search sentence with a price and a time is read as limits", async () => {
+  const user = await person("Bengaluru");
+  const found = await searchRestaurants(db, user, { query: "spicy veg under Rs 300 in 45 minutes" }) as {
+    total_matches: number; restaurants: { matching_dishes: { price: number; eta_minutes: number; spice_level: number; veg_type: string }[] }[];
+  };
+  expect(found.total_matches).toBeGreaterThan(0);
+  for (const d of found.restaurants.flatMap((r) => r.matching_dishes)) {
+    expect(d.price <= 300 && d.eta_minutes <= 45 && d.spice_level >= 3 && d.veg_type === "veg", JSON.stringify(d)).toBe(true);
+  }
+});

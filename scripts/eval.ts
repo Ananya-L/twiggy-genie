@@ -1,5 +1,6 @@
 // End to end through /api/chat. Run: npm run eval -- https://your-app [--ids=1,2,3] [--write]
 // Scored from tool results and the final cart, against the raw dataset. No model grades anything.
+import { costUsd, type Usage } from "../lib/genie/cost";
 import { writeFileSync } from "node:fs";
 import extra from "../evals/extra.json";
 import dishRows from "../data/dishes.json";
@@ -11,12 +12,10 @@ const base = (args.find((a) => a.startsWith("http")) ?? "http://localhost:3000")
 const only = args.find((a) => a.startsWith("--ids="))?.slice(6).split(",").map(Number);
 const dishes = new Map(dishRows.map((d) => [d.id, d]));
 // Claude Haiku 5.5, USD per million tokens.
-const PRICE = { input: 0.1, cacheRead: 0.01, cacheWrite: 0.125, output: 0.5 };
 
 type Intent = { id: number; text: string; profile: { diet: string; allergens: string[]; city: string; budget?: number }; expect: Record<string, unknown>; then?: string[] };
 type Part = { type: "dynamic-tool"; toolName: string; toolCallId: string; state: string; input: unknown; output?: unknown } | { type: "text"; text: string } | { type: "step-start" };
 type Message = { id: string; role: "user" | "assistant"; parts: Part[] };
-type Usage = { inputTokens?: number; outputTokens?: number; inputTokenDetails?: { cacheReadTokens?: number; cacheWriteTokens?: number } };
 
 const data = (p: Part) => {
   const out = (p as { output?: { structuredContent?: object; content?: { text: string }[] } }).output;
@@ -52,10 +51,7 @@ async function chat(token: string, history: Message[], text: string, cost: { usd
     }
     const usage: Usage | undefined = c.type === "finish" ? c.messageMetadata?.usage : undefined;
     if (usage) {
-      const read = usage.inputTokenDetails?.cacheReadTokens ?? 0;
-      const write = usage.inputTokenDetails?.cacheWriteTokens ?? 0;
-      cost.usd += ((usage.inputTokens ?? 0) - read - write) * PRICE.input / 1e6 + read * PRICE.cacheRead / 1e6 +
-        write * PRICE.cacheWrite / 1e6 + (usage.outputTokens ?? 0) * PRICE.output / 1e6;
+      cost.usd += costUsd(usage);
     }
   }
   history.push({ id: `a${history.length}`, role: "assistant", parts });
