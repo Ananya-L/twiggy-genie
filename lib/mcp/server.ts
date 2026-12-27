@@ -3,7 +3,7 @@ import type { Db } from "../../db/index";
 import { addToCart, viewCart } from "../commerce/cart";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../commerce/orders";
 import { getMenu, searchRestaurants } from "../commerce/search";
-import { inputs, outputs } from "./schemas";
+import { inputs, outputs, searchFilters } from "./schemas";
 
 async function reply(run: () => Promise<{ ok: boolean }>) {
   try {
@@ -30,11 +30,7 @@ export function createMcpServer(db: Db, userId: string) {
   server.registerTool("search_restaurants", {
     ...tool("search_restaurants"), annotations: READ,
     description: "Find restaurants and dishes that are safe for this user. Results already respect their diet and allergies.",
-  }, (a) => reply(() => searchRestaurants(db, userId, {
-    query: a.query, cuisine: a.cuisine, diet: a.veg && a.diet !== "jain" ? "veg" : a.diet, maxPrice: a.max_price,
-    minRating: a.min_rating, maxEtaMinutes: a.max_eta_minutes, minSpice: a.min_spice, maxSpice: a.max_spice,
-    excludeAllergens: a.exclude_allergens, city: a.city, openNow: a.open_now,
-  })));
+  }, (a) => reply(() => searchRestaurants(db, userId, searchFilters(a))));
 
   server.registerTool("get_menu", {
     ...tool("get_menu"), annotations: READ,

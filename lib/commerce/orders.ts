@@ -155,6 +155,14 @@ export async function usualOrder(db: Db, userId: string) {
   };
 }
 
+/** This user's latest orders, newest first. */
+export async function listOrders(db: Db, userId: string) {
+  const ids = await db.select({ id: orders.id }).from(orders).where(eq(orders.userId, userId))
+    .orderBy(desc(orders.placedAt)).limit(20);
+  const found = await Promise.all(ids.map((o) => trackOrder(db, userId, o.id)));
+  return { ok: true as const, orders: found.filter((o) => o.ok) };
+}
+
 export async function cancelOrder(db: Db, userId: string, orderId: string) {
   if (!isUuid(orderId)) return fail("NOT_FOUND");
   // The time limit is part of the update, so a slow request cannot cancel late.

@@ -4,6 +4,12 @@ import { type Profile, send } from "./api";
 const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
 const ALLERGENS = ["dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"];
 
+const PEOPLE = [
+  ["veg", "Vegetarian, peanut allergy", "Bengaluru · ₹500"],
+  ["jain", "Jain, no gluten", "Mumbai · ₹600"],
+  ["nonveg", "Non-veg, no shellfish", "Chennai · ₹800"],
+];
+
 export function profileFrom(form: FormData) {
   return {
     diet: form.get("diet"), city: form.get("city"), allergens: form.getAll("allergens"),
@@ -58,11 +64,11 @@ export function Auth({ onDone }: { onDone: () => void }) {
     }
   }
 
-  async function tryDemo() {
+  async function tryDemo(as: string) {
     setBusy(true);
     setProblem("");
     try {
-      await send("/api/auth/demo", "POST");
+      await send(`/api/auth/demo?as=${as}`, "POST");
       onDone();
     } catch (e) {
       setProblem((e as Error).message);
@@ -71,20 +77,40 @@ export function Auth({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="auth">
-      <h1 className="brand">Twiggy Genie</h1>
-      <p className="lead">Say what you feel like eating. Genie finds it, checks your diet and allergies, and orders only when you say yes.</p>
-      <button disabled={busy} onClick={tryDemo}>Try the demo, no sign-up</button>
-      <p className="note center">A fresh test user: vegetarian, peanut allergy, Bengaluru, ₹500 budget.</p>
-      <form className="card stack" onSubmit={submit}>
-        <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
-        {signup && <ProfileFields />}
-        <button className="quiet" disabled={busy}>{signup ? "Create account" : "Log in"}</button>
-        {problem && <p className="warn" role="alert">{problem}</p>}
-      </form>
-      <button className="quiet" onClick={() => setSignup(!signup)}>{signup ? "I have an account" : "Create an account"}</button>
-      <p className="note center">6 cities · English or Hinglish · type or speak · works from any MCP assistant</p>
+    <main className="landing">
+      <section className="pitch">
+        <h1 className="brand">Twiggy Genie</h1>
+        <p className="headline">Say what you want to eat. It orders only when you say yes.</p>
+        <p className="lead">Search 120 restaurants in 6 cities by chat or voice, in English or Hinglish. Your diet and allergies are checked by the server, not left to the model.</p>
+        <ul className="facts">
+          <li><strong>Safe by code</strong>No dish with your allergen or against your diet can be added.</li>
+          <li><strong>Two yeses above ₹2,000</strong>Every order needs a preview first.</li>
+          <li><strong>Live tracking</strong>Status updates arrive in the chat.</li>
+        </ul>
+        <div className="card mcp">
+          <h2>Use it from your own assistant</h2>
+          <p className="note">Add this MCP server in Claude, Cursor or Inspector with a bearer token.</p>
+          <code>{typeof window === "undefined" ? "" : window.location.origin}/mcp</code>
+          <p className="note">Token: POST /api/eval/token, or “MCP token” after you sign in.</p>
+        </div>
+      </section>
+      <section className="door">
+        <div className="card stack">
+          <h2>Try it now, no sign-up</h2>
+          {PEOPLE.map(([as, name, about]) => (
+            <button key={as} className="person" disabled={busy} onClick={() => tryDemo(as)}><strong>{name}</strong><span>{about}</span></button>
+          ))}
+        </div>
+        <form className="card stack" onSubmit={submit}>
+          <h2>{signup ? "Create your account" : "Or log in"}</h2>
+          <label>Email<input name="email" type="email" required autoComplete="email" /></label>
+          <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
+          {signup && <ProfileFields />}
+          <button className="quiet" disabled={busy}>{signup ? "Create account" : "Log in"}</button>
+          {problem && <p className="warn" role="alert">{problem}</p>}
+        </form>
+        <button className="quiet" onClick={() => setSignup(!signup)}>{signup ? "I have an account" : "Create an account"}</button>
+      </section>
     </main>
   );
 }

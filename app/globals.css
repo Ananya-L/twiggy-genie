@@ -25,8 +25,18 @@ label { display: block; color: var(--muted); font-size: 13px; }
 .stack { display: grid; gap: 10px; } .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .checks { display: flex; flex-wrap: wrap; gap: 4px 14px; border: 1px solid var(--line); border-radius: 10px; margin: 0; }
 
-.auth { max-width: 420px; margin: 7vh auto; padding: 0 16px; display: grid; gap: 12px; }
-.auth .brand { font-size: 34px; } .lead { margin: 0; color: var(--muted); font-size: 16px; text-wrap: pretty; } .center { text-align: center; }
+.auth { max-width: 420px; margin: 7vh auto; padding: 0 16px; }
+.landing { max-width: 1080px; margin: 0 auto; padding: 6vh 20px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.pitch { display: grid; gap: 18px; } .landing .brand { font-size: 24px; }
+.headline { margin: 0; font-size: clamp(30px, 4.5vw, 48px); line-height: 1.1; letter-spacing: -.03em; font-weight: 750; text-wrap: balance; }
+.lead { margin: 0; color: var(--muted); font-size: 17px; max-width: 52ch; text-wrap: pretty; }
+.facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; font-size: 13px; color: var(--muted); }
+.facts li { border-top: 3px solid var(--accent); padding-top: 8px; } .facts strong { display: block; color: var(--ink); font-size: 14px; }
+.mcp code { display: block; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 6px 0; }
+.mcp p { margin: 0; }
+.door { display: grid; gap: 12px; }
+.person { display: flex; flex-direction: column; align-items: flex-start; text-align: left; } .person span { font-weight: 400; font-size: 13px; opacity: .85; }
+@media (max-width: 820px) { .landing { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; } .door { order: -1; } .facts { grid-template-columns: 1fr; } }
 
 .app { max-width: 1080px; margin: 0 auto; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
 header { grid-column: 1 / -1; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; }

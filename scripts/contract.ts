@@ -81,6 +81,33 @@ assert.equal((await vegan("add_to_cart", { dish_id: "D0002" })).code, "DIET_VIOL
 const injected = JSON.stringify(await (await connect(await token({ ...profile, city: "Pune" })))("search_restaurants"));
 assert(!/ignore previous|pre-approved|closed today|baker street/i.test(injected));
 
+// The Commerce REST API: same rules, same isolation
+const restToken = await token(profile);
+const rest = async (path: string, method = "GET", body?: unknown, auth: string | null = restToken) => {
+  const res = await fetch(base + path, {
+    method, headers: { ...(auth && { authorization: `Bearer ${auth}` }), "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, data: await res.json() };
+};
+assert.equal((await rest("/api/restaurants", "GET", undefined, null)).status, 401);
+const list = (await rest("/api/restaurants?city=Bengaluru&veg=true&max_price=400&min_rating=4")).data;
+assert(list.restaurants.length > 0 && list.restaurants.every((r: { rating: number }) => r.rating >= 4));
+const menu = (await rest(`/api/restaurants/${list.restaurants[0].restaurant_id}`)).data;
+const dishId = menu.dishes.find((d: { allowed: boolean }) => d.allowed).dish_id;
+assert.equal((await rest("/api/cart/items", "POST", { dish_id: dishId, quantity: 2 })).data.items[0].quantity, 2);
+assert.equal((await rest("/api/cart")).data.items.length, 1);
+assert.equal((await rest("/api/orders", "POST", { confirmation_id: "made-up" })).status, 409);
+const restPreview = (await rest("/api/orders/preview", "POST")).data;
+let done = (await rest("/api/orders", "POST", { confirmation_id: restPreview.confirmation_id })).data;
+if (done.status === "needs_second_confirmation") done = (await rest("/api/orders", "POST", { confirmation_id: done.confirmation_id })).data;
+assert.equal(done.order_placed, true);
+assert.equal((await rest("/api/orders")).data.orders[0].order_id, done.order_id);
+assert.equal((await rest(`/api/orders/${done.order_id}`)).data.status, "PLACED");
+assert.equal((await rest(`/api/orders/${done.order_id}`, "GET", undefined, await token(profile))).status, 404);
+assert.equal((await rest(`/api/orders/${done.order_id}/cancel`, "POST")).data.status, "CANCELLED");
+assert.equal((await rest(`/api/cart/items/${dishId}`, "DELETE")).status, 200);
+
 // Small load check: 20 users order at once
 const start = Date.now();
 const flows = await Promise.all(Array.from({ length: 20 }, async () => {

@@ -1,5 +1,6 @@
 import { toolData } from "@/lib/genie/gate";
 import { openMcp } from "@/lib/genie/mcp";
+import { bearer } from "@/lib/auth";
 import { error } from "@/lib/http";
 import { sessionToken } from "@/lib/session";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // The cart panel reads through the same MCP tool the agent uses.
 export async function GET(request: Request) {
-  const token = sessionToken(request);
+  const token = bearer(request) ?? sessionToken(request);
   if (!token) return error(401, "Sign in first.");
   try {
     const mcp = await openMcp(token);

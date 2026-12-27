@@ -8,7 +8,7 @@ Three pieces, one Next.js app: a commerce backend, a remote MCP server with 8 to
 
 ## Try it in 2 minutes
 
-Open the live link and press **Try the demo, no sign-up** (a fresh vegetarian user with a peanut allergy, budget ₹500). Then tap:
+Open the live link and pick **Vegetarian, peanut allergy** under "Try it now" (a fresh user, budget ₹500). Then tap:
 
 | Tap or say | What you should see |
 |---|---|
@@ -42,6 +42,22 @@ curl -X POST https://twiggy-genie-nine-self.vercel.app/api/eval/token \
 ```
 
 Returns `{"token":"..."}`. Each call makes a new, separate user. Send the token as `Authorization: Bearer <token>`.
+
+## Commerce REST API
+
+Send `Authorization: Bearer <token>` (or use the web session). The routes call the same code as the MCP tools, so every safety rule applies here too.
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/restaurants` | Search. Filters: `query`, `cuisine`, `veg`, `diet`, `max_price`, `min_rating`, `max_eta_minutes`, `city`, `open_now`, `exclude_allergens` |
+| `GET /api/restaurants/{id}` | Menu, each dish marked allowed or blocked |
+| `GET /api/cart` | View the cart |
+| `POST /api/cart/items` | `{"dish_id","quantity","mode":"add"|"set"}` |
+| `DELETE /api/cart/items/{dishId}` | Remove a dish |
+| `POST /api/orders/preview` | Preview, returns `confirmation_id` |
+| `POST /api/orders` | Place with `{"confirmation_id"}` |
+| `GET /api/orders`, `GET /api/orders/{id}` | History and status |
+| `POST /api/orders/{id}/cancel` | Cancel within 2 minutes |
 
 ## Connect an MCP client
 

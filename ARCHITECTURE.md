@@ -17,6 +17,7 @@ One Next.js app on Vercel (Singapore), one Postgres database.
 
 - `lib/commerce/` is the only code that changes carts and orders. MCP tools are thin callers, so an outside client and Genie get identical rules.
 - Genie is a real MCP client of its own server. That costs one extra hop and proves the chat has no private shortcut.
+- The REST routes under `app/api/` (restaurants, cart, orders) are a second thin caller of the same code, through [lib/api.ts](lib/api.ts).
 - `/mcp` is stateless: a new server object per request, so any instance can answer.
 
 ## One order, step by step

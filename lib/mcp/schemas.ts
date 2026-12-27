@@ -42,6 +42,13 @@ export const inputs = {
   cancel_order: z.strictObject({ order_id: id }),
 };
 
+/** Turns the public argument names into the filters used by lib/commerce. */
+export const searchFilters = (a: z.output<typeof inputs.search_restaurants>) => ({
+  query: a.query, cuisine: a.cuisine, diet: a.veg && a.diet !== "jain" ? ("veg" as const) : a.diet, maxPrice: a.max_price,
+  minRating: a.min_rating, maxEtaMinutes: a.max_eta_minutes, minSpice: a.min_spice, maxSpice: a.max_spice,
+  excludeAllergens: a.exclude_allergens, city: a.city, openNow: a.open_now,
+});
+
 const item = z.looseObject({ dish_id: z.string(), name: z.string(), quantity: z.number(), unit_price: z.number() });
 const reasons = z.array(z.string());
 const dishFields = {
