@@ -5,8 +5,9 @@ import {
 } from "ai";
 import { getDb } from "@/db";
 import { bearer, findToken, withinLimit } from "@/lib/auth";
-import { getUser } from "@/lib/commerce/cart";
+import { getUser, rememberAllergies } from "@/lib/commerce/cart";
 import { usualOrder } from "@/lib/commerce/orders";
+import { statedAllergens } from "@/lib/commerce/safety";
 import { looksHinglish, pendingConfirmation, placedReply, textOf, toolData } from "@/lib/genie/gate";
 import { openMcp } from "@/lib/genie/mcp";
 import { instructions } from "@/lib/genie/prompt";
@@ -54,6 +55,10 @@ export async function POST(request: Request) {
   const allowed = (await withinLimit(db, `chat:user:${found.userId}`, 100, 86_400)) &&
     (await withinLimit(db, `chat:${pool}`, pool === "eval" ? 600 : 800, 86_400));
   if (!allowed) return error(429, "Daily chat limit reached. Try again tomorrow.");
+
+  // Saved by code before the model runs, so search, add, preview and place all apply it.
+  const said = statedAllergens(textOf(messages.at(-1)));
+  if (said.length) await rememberAllergies(db, found.userId, said);
 
   const mcp = await openMcp(token);
 

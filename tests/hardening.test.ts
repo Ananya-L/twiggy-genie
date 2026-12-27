@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { normalizeAllergens } from "../lib/commerce/safety";
+import { normalizeAllergens, statedAllergens } from "../lib/commerce/safety";
 import { isPlainYes } from "../lib/genie/gate";
 import { inputs } from "../lib/mcp/schemas";
 import { profileSchema } from "../lib/profile";
@@ -39,4 +39,24 @@ test("tool inputs forgive types, not keys", () => {
 test("more ways to say yes, still nothing with a change in it", () => {
   for (const yes of ["confirm order", "confirm the order", "yes confirm the order", "yes go ahead and place it"]) expect(isPlainYes(yes), yes).toBe(true);
   for (const no of ["confirm order but make it two", "order something else", "the order"]) expect(isPlainYes(no), no).toBe(false);
+});
+
+test("allergies said in chat are found by code, and food talk adds none", () => {
+  const cases: [string, string[]][] = [
+    ["I am allergic to peanuts", ["peanut"]],
+    ["I'm allergic to peanuts, milk and eggs", ["dairy", "egg", "peanut"]],
+    ["allergic to peanuts, get me a paneer dosa", ["peanut"]],
+    ["I have a peanut and dairy allergy", ["dairy", "peanut"]],
+    ["mujhe mungfali se allergy hai", ["peanut"]],
+    ["allergic to tree nuts", ["tree_nut"]],
+    ["something spicy, no peanuts", ["peanut"]],
+    ["seafood allergy", ["fish", "shellfish"]],
+    ["\u092e\u0942\u0902\u0917\u092b\u0932\u0940 se allergy", ["peanut"]],
+    ["no paneer today", []],
+    ["I am not allergic to peanuts", []],
+    ["I have no peanut allergy", []],
+    ["paneer butter masala for two", []],
+    ["milk shake please", []],
+  ];
+  for (const [said, tags] of cases) expect(statedAllergens(said), said).toEqual(tags);
 });

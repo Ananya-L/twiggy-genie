@@ -92,7 +92,8 @@ export function placeOrder(db: Db, userId: string, confirmationId: string) {
       orderId: order.id, dishId: i.dish_id, name: i.name, unitPrice: i.unit_price, quantity: i.quantity,
     })));
     await tx.delete(cartItems).where(eq(cartItems.userId, userId));
-    await tx.update(carts).set({ restaurantId: null, avoidAllergens: [] }).where(eq(carts.userId, userId));
+    // Allergies said in chat stay after the order. Saving the profile is what clears them.
+    await tx.update(carts).set({ restaurantId: null }).where(eq(carts.userId, userId));
     return {
       ok: true as const,
       status: "placed" as const,

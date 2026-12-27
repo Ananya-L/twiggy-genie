@@ -103,6 +103,21 @@ export type AddInput = {
   dishId: string; quantity?: number; mode?: "add" | "set"; replaceCart?: boolean; avoidAllergens?: string[];
 };
 
+/** Adds to the allergies picked up in chat. Call inside a transaction that holds the cart lock. */
+async function saveAvoid(tx: Tx, userId: string, have: string[], more: string[]) {
+  const next = normalizeAllergens([...have, ...more]);
+  const avoid = [...next.known, ...next.unknown];
+  await tx.update(carts).set({ avoidAllergens: avoid }).where(eq(carts.userId, userId));
+  return avoid;
+}
+
+export function rememberAllergies(db: Db, userId: string, words: string[]) {
+  return db.transaction(async (tx) => {
+    const cart = await lockCart(tx, userId);
+    await saveAvoid(tx, userId, cart.avoidAllergens, words);
+  });
+}
+
 /** Blocks on diet, allergens and closed restaurants. Never on budget. */
 export function addToCart(db: Db, userId: string, input: AddInput) {
   const { dishId, quantity = 1, mode = "add", replaceCart = false, avoidAllergens = [] } = input;
@@ -112,11 +127,7 @@ export function addToCart(db: Db, userId: string, input: AddInput) {
 
     // Saved before any check, so a blocked add still remembers the allergy.
     let avoid = cart.avoidAllergens;
-    if (avoidAllergens.length) {
-      const next = normalizeAllergens([...avoid, ...avoidAllergens]);
-      avoid = [...next.known, ...next.unknown];
-      await tx.update(carts).set({ avoidAllergens: avoid }).where(eq(carts.userId, userId));
-    }
+    if (avoidAllergens.length) avoid = await saveAvoid(tx, userId, avoid, avoidAllergens);
 
     const mine = and(eq(cartItems.userId, userId), eq(cartItems.dishId, dishId));
     const [existing] = await tx.select().from(cartItems).where(mine);
