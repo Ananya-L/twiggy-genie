@@ -37,8 +37,8 @@ export default function Receipt() {
       <h1>{order.restaurant_name}</h1>
       <p className="note">Ordered {new Date(order.placed_at).toLocaleString()}, about {order.eta_minutes} min to {order.address}</p>
 
-      {order.status === "CANCELLED" ? <p className="rule">This order was cancelled.</p> : (
-        <ol className="steps" aria-label="Order progress">
+      {order.status === "CANCELLED" ? <p className="rule">This order was cancelled.</p> : order.status === "SCHEDULED" ? <p className="notice">Booked. It starts at {new Date(order.placed_at).toLocaleTimeString()}.</p> : (
+        <ol className="timeline" aria-label="Order progress">
           {STEPS.map((s, i) => (
             <li key={s} className={`${i <= at ? "done" : ""} ${i === at ? "now" : ""}`} aria-current={i === at ? "step" : undefined}>{label(s)}</li>
           ))}

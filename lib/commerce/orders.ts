@@ -7,10 +7,13 @@ import { fail } from "./result";
 const CONFIRMATION_MINUTES = 10;
 export const CANCEL_SECONDS = 120;
 const TIMELINE = [["PLACED", 0], ["ACCEPTED", 20], ["PREPARING", CANCEL_SECONDS], ["OUT_FOR_DELIVERY", 210], ["DELIVERED", 300]] as const;
-export type Status = (typeof TIMELINE)[number][0] | "CANCELLED";
+export type Status = (typeof TIMELINE)[number][0] | "SCHEDULED" | "CANCELLED";
+/** The furthest ahead an order can be booked. */
+export const MAX_LATER_MINUTES = 24 * 60;
 
+// A booked order is one whose start time is still ahead, so no job has to wake it.
 export const statusAfter = (seconds: number): Status =>
-  [...TIMELINE].reverse().find(([, from]) => seconds >= from)?.[0] ?? "PLACED";
+  seconds < 0 ? "SCHEDULED" : [...TIMELINE].reverse().find(([, from]) => seconds >= from)![0];
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 
@@ -59,7 +62,7 @@ export function previewOrder(db: Db, userId: string, maxTotal?: number) {
   });
 }
 
-export function placeOrder(db: Db, userId: string, confirmationId: string) {
+export function placeOrder(db: Db, userId: string, confirmationId: string, laterMinutes = 0) {
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);
     if (!isUuid(confirmationId)) return fail("CONFIRMATION_INVALID");
@@ -96,6 +99,7 @@ export function placeOrder(db: Db, userId: string, confirmationId: string) {
     const [order] = await tx.insert(orders).values({
       userId, confirmationId, restaurantId: cart.restaurant.id, address: cart.user.address,
       total: cart.total, etaMinutes: cart.eta!,
+      ...(laterMinutes > 0 ? { placedAt: sql`now() + make_interval(mins => ${Math.min(Math.floor(laterMinutes), MAX_LATER_MINUTES)})` } : {}),
     }).returning();
     await tx.insert(orderItems).values(cart.items.map((i) => ({
       orderId: order.id, dishId: i.dish_id, name: i.name, unitPrice: i.unit_price, quantity: i.quantity,

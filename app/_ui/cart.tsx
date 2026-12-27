@@ -11,6 +11,7 @@ async function call(path: string, body?: unknown, method = "POST") {
 /** The cart, with its own preview step, so an order can be placed without typing. */
 export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => void }) {
   const [preview, setPreview] = useState<Preview>();
+  const [later, setLater] = useState(0);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,13 +36,13 @@ export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => voi
   });
 
   const place = () => run(async () => {
-    const data = await call("/api/orders", { confirmation_id: preview!.confirmation_id });
+    const data = await call("/api/orders", { confirmation_id: preview!.confirmation_id, later_minutes: later });
     if (data.status === "needs_second_confirmation") {
       setPreview({ ...preview!, confirmation_id: data.confirmation_id });
       setNote("Nothing ordered yet. This is over your limit, so press Place order once more.");
     } else {
       setPreview(undefined);
-      setNote(data.ok ? "Order placed. Track it in the chat." : (data.message ?? "Could not place the order."));
+      setNote(data.ok ? (later ? "Order booked. See it under Orders." : "Order placed. Track it in the chat.") : (data.message ?? "Could not place the order."));
     }
   });
 
@@ -69,6 +70,11 @@ export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => voi
           {preview && preview.total === cart.total ? (
             <>
               <p className="note">Deliver to {preview.address}. Is this right?</p>
+              <label className="note">When{" "}
+                <select value={later} onChange={(e) => setLater(Number(e.target.value))}>
+                  <option value={0}>Now</option><option value={60}>In 1 hour</option><option value={120}>In 2 hours</option><option value={240}>In 4 hours</option>
+                </select>
+              </label>
               <button className="wide" disabled={busy} onClick={place}>Place order · ₹{preview.total}</button>
             </>
           ) : <button className="wide" disabled={busy} onClick={review}>Review order</button>}

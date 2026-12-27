@@ -31,15 +31,15 @@ export function Tracker({ paused, refresh, onCancel }: { paused: boolean; refres
 
   if (!order) return null;
   const at = STEPS.indexOf(order.status);
-  const canCancel = at >= 0 && at < 2 && Date.now() - Date.parse(order.placed_at) < CANCEL_MS;
+  const canCancel = (order.status === "SCHEDULED" || (at >= 0 && at < 2)) && Date.now() - Date.parse(order.placed_at) < CANCEL_MS;
   return (
     <div className="card tracker" role="status" ref={card}>
       <div className="row">
-        <strong>{order.status === "CANCELLED" ? "Order cancelled" : `Order ${LABELS[at].toLowerCase()}`}</strong>
+        <strong>{order.status === "CANCELLED" ? "Order cancelled" : order.status === "SCHEDULED" ? "Order booked for later" : `Order ${LABELS[at].toLowerCase()}`}</strong>
         <span className="note">{order.restaurant_name} · ₹{order.total}</span>
       </div>
       <p className="note">{order.items.map((i) => `${i.quantity} × ${i.name}`).join(", ")}</p>
-      {order.status !== "CANCELLED" && (
+      {order.status !== "CANCELLED" && order.status !== "SCHEDULED" && (
         <ol className="steps">{LABELS.map((label, i) => <li key={label} className={i <= at ? "on" : ""}>{label}</li>)}</ol>
       )}
       {canCancel && <button className="quiet small" onClick={onCancel}>Cancel order</button>}

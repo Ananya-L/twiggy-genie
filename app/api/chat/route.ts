@@ -1,4 +1,4 @@
-import { anthropic } from "@ai-sdk/anthropic";
+import { chatModel } from "@/lib/genie/model";
 import {
   convertToModelMessages, createUIMessageStream, createUIMessageStreamResponse, isStepCount,
   streamText, toUIMessageStream, type ToolSet, type UIMessage,
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
   const [user, usual] = await Promise.all([getUser(db, found.userId), usualOrder(db, found.userId)]);
   const { place_order: _placedByCodeOnly, ...tools } = await mcp.tools();
   const result = streamText({
-    model: anthropic(process.env.LLM_MODEL || "claude-haiku-5-5"),
+    model: chatModel(),
     instructions: {
       role: "system",
       content: instructions(user, usual),

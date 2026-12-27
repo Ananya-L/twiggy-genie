@@ -11,7 +11,7 @@ import { createUser } from "../lib/auth";
 import { activity, listAddresses, rateOrder, ratingOf, removeAddress, saveAddress, useAddress } from "../lib/commerce/account";
 import { addToCart } from "../lib/commerce/cart";
 import { CITIES } from "../lib/commerce/geo";
-import { cancelOrder, placeOrder, previewOrder } from "../lib/commerce/orders";
+import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../lib/commerce/orders";
 
 let db: Db;
 beforeAll(async () => {
@@ -64,4 +64,13 @@ test("saved addresses: five at most, mine only, and switching makes an old previ
   const preview = await previewOrder(db, me) as { confirmation_id: string };
   expect(await useAddress(db, me, first.id)).toMatchObject({ ok: true });
   expect(await placeOrder(db, me, preview.confirmation_id)).toMatchObject({ ok: false });
+});
+
+test("a booked order waits as SCHEDULED and can still be cancelled", async () => {
+  const me = await person();
+  await addToCart(db, me, { dishId: dish });
+  const preview = await previewOrder(db, me) as { confirmation_id: string };
+  const { order_id } = await placeOrder(db, me, preview.confirmation_id, 60) as { order_id: string };
+  expect(await trackOrder(db, me, order_id)).toMatchObject({ status: "SCHEDULED" });
+  expect(await cancelOrder(db, me, order_id)).toMatchObject({ status: "CANCELLED" });
 });
