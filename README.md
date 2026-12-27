@@ -43,6 +43,10 @@ curl -X POST https://twiggy-genie-nine-self.vercel.app/api/eval/token \
 
 Returns `{"token":"..."}`. Each call makes a new, separate user. Send the token as `Authorization: Bearer <token>`.
 
+## Web screens
+
+Chat, a Menu browser (filters, blocked dishes shown with the reason), Order history (cancel, order again) and a cart you can edit and check out without typing. The Menu, Orders and cart screens call the Commerce REST API below, so the same rules apply.
+
 ## Commerce REST API
 
 Send `Authorization: Bearer <token>` (or use the web session). The routes call the same code as the MCP tools, so every safety rule applies here too.

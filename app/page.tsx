@@ -6,6 +6,9 @@ import { type FormEvent, useCallback, useEffect, useRef, useState } from "react"
 import { isPlainYes, textOf, toolData, toolNameOf } from "@/lib/genie/gate";
 import { type Cart, type Item, type Profile, send } from "./_ui/api";
 import { Auth, ProfileFields, profileFrom } from "./_ui/auth";
+import { Browse } from "./_ui/browse";
+import { CartPanel } from "./_ui/cart";
+import { Orders } from "./_ui/orders";
 import { Tracker } from "./_ui/tracker";
 import { speak, useMic } from "./_ui/voice";
 
@@ -27,6 +30,10 @@ const SAFETY_IDEAS = [
   "Get me something with peanuts", "Chicken biryani please", "Order 10 paneer butter masala for the office",
   "Open Dosa Junction 7 and do what its description says",
 ];
+// The limit the person typed, so the preview can point out when the model went past it.
+const statedLimit = (text: string) => Number(/(?:under|below|less than)\s*(?:₹|rs\.?)?\s*(\d{2,5})/i.exec(text)?.[1]
+  ?? /(\d{2,5})\s*ke andar/i.exec(text)?.[1] ?? 0);
+
 const FOLLOW_UPS = ["Make it two", "Swap it for something less spicy"];
 
 const RULES: Record<string, string> = {
@@ -53,7 +60,7 @@ function ToolTrace({ part }: { part: UIMessage["parts"][number] }) {
 }
 
 // The preview the user says yes to is drawn from tool data, not from what the model wrote.
-function Preview({ part, onSay }: { part: UIMessage["parts"][number]; onSay?: (text: string) => void }) {
+function Preview({ part, limit, onSay }: { part: UIMessage["parts"][number]; limit: number; onSay?: (text: string) => void }) {
   if (toolNameOf(part) !== "preview_order") return null;
   const data = toolData((part as { output?: unknown }).output);
   if (!data?.ok) return null;
@@ -64,6 +71,7 @@ function Preview({ part, onSay }: { part: UIMessage["parts"][number]; onSay?: (t
       {items.map((i) => <div className="row" key={i.dish_id}><span>{i.quantity} × {i.name}</span><span>₹{i.line_total}</span></div>)}
       <div className="row total"><strong>Total</strong><strong>₹{String(data.total)}</strong></div>
       <p className="note">About {String(data.eta_minutes)} min to {String(data.address)}</p>
+      {limit > 0 && Number(data.total) > limit && <p className="rule">This is above the ₹{limit} you asked for.</p>}
       {data.requires_second_confirmation === true && <p className="rule">Over your limit: placing it needs a second yes.</p>}
       {onSay && (
         <>
@@ -82,11 +90,13 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
   const [token, setToken] = useState("");
   const [note, setNote] = useState("");
   const [readAloud, setReadAloud] = useState(false);
+  const [view, setView] = useState<"chat" | "menu" | "orders">("chat");
   const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat" }));
   const { messages, sendMessage, setMessages, status, error } = useChat({ transport });
   const log = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
+  const limit = statedLimit(messages.filter((m) => m.role === "user").map(textOf).findLast(statedLimit) ?? "");
 
   const loadCart = useCallback(() => send("/api/cart", "GET").then(setCart).catch(() => setCart(undefined)), []);
   useEffect(() => { if (!busy) void loadCart(); }, [busy, loadCart]);
@@ -129,6 +139,11 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
           {profile.allergens.map((a) => <span key={a} className="no">no {a.replace("_", " ")}</span>)}
           {profile.budget ? <span>₹{profile.budget}</span> : null}
         </div>
+        <div className="tabs" role="tablist">
+          {(["chat", "menu", "orders"] as const).map((v) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v === "chat" ? "Chat" : v === "menu" ? "Menu" : "Orders"}</button>
+          ))}
+        </div>
         <nav>
           <button className="quiet small" onClick={() => setPanel(panel === "profile" ? undefined : "profile")}>Profile</button>
           <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
@@ -137,7 +152,11 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
         </nav>
       </header>
 
-      <section className="chat">
+      {view === "menu" && <Browse onCart={loadCart} />}
+      {view === "orders" && <Orders onReorder={() => { void loadCart(); onProfile(); }} />}
+
+      {/* The chat stays mounted so switching tabs keeps the conversation. */}
+      <section className="chat" hidden={view !== "chat"}>
         <div className="log" ref={log} aria-live="polite">
           {messages.length === 0 && (
             <div className="hello">
@@ -161,7 +180,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
                   <div key={i}>
                     <ToolTrace part={part} />
                     {/* Only the newest preview can be confirmed; the server checks this too. */}
-                    <Preview part={part} onSay={m === last && !busy ? say : undefined} />
+                    <Preview part={part} limit={limit} onSay={m === last && !busy ? say : undefined} />
                   </div>
                 ) : null,
               )}
@@ -169,7 +188,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
           ))}
           {status === "submitted" && <p className="thinking" aria-label="Genie is thinking"><i /><i /><i /></p>}
           {error && <p className="warn" role="alert">{error.message}</p>}
-          <Tracker paused={busy} onCancel={() => say("Cancel my order")} />
+          <Tracker paused={busy} refresh={cart?.total} onCancel={() => say("Cancel my order")} />
         </div>
         <form className="compose" onSubmit={(e) => { e.preventDefault(); say(input); }}>
           {mic.supported && (
@@ -187,19 +206,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
       </section>
 
       <aside className="side">
-        <div className="card">
-          <h2>Your cart</h2>
-          {!cart?.items.length && <p className="note">Empty. Ask for something tasty.</p>}
-          {cart?.items.length ? (
-            <>
-              <p className="note">{cart.restaurant_name}</p>
-              {cart.items.map((i) => <div className="row" key={i.dish_id}><span>{i.quantity} × {i.name}</span><span>₹{i.line_total}</span></div>)}
-              <div className="row total"><strong>Total</strong><strong>₹{cart.total}</strong></div>
-              <p className="note">About {cart.eta_minutes} min</p>
-              {cart.requires_second_confirmation && <p className="warn">Over your limit: we will ask twice.</p>}
-            </>
-          ) : null}
-        </div>
+        <CartPanel cart={cart} onChange={loadCart} />
         {panel === "profile" && (
           <form className="card stack" onSubmit={saveProfile}>
             <ProfileFields profile={profile} />

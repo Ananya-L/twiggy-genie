@@ -10,7 +10,7 @@ const LABELS = ["Placed", "Accepted", "Preparing", "On the way", "Delivered"];
 const CANCEL_MS = 120_000;
 
 /** Live status pushed by the server. It sits outside the chat history, so it never affects a "yes". */
-export function Tracker({ paused, onCancel }: { paused: boolean; onCancel: () => void }) {
+export function Tracker({ paused, refresh, onCancel }: { paused: boolean; refresh?: number; onCancel: () => void }) {
   const [order, setOrder] = useState<Order | null>(null);
 
   const card = useRef<HTMLDivElement>(null);
@@ -27,7 +27,7 @@ export function Tracker({ paused, onCancel }: { paused: boolean; onCancel: () =>
       if (!next || next.status === "DELIVERED" || next.status === "CANCELLED") events.close();
     };
     return () => events.close();
-  }, [paused]);
+  }, [paused, refresh]);
 
   if (!order) return null;
   const at = STEPS.indexOf(order.status);
