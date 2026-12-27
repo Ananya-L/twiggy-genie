@@ -30,7 +30,7 @@ export default function Addresses() {
       {list?.length === 0 && <p className="note">No saved addresses yet.</p>}
       {list?.map((a) => (
         <div className="row" key={a.id}>
-          <span><strong>{a.label}</strong>: {a.address}, {a.city}</span>
+          <span><strong>{a.label}</strong>: {a.address}, {a.city} <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${a.address}, ${a.city}`)}`} target="_blank" rel="noreferrer">View on map</a></span>
           <span className="actions">
             <button className="small" onClick={() => change({ use: a.id }, `Now delivering to ${a.label}.`)}>Deliver here</button>
             <button className="quiet small" onClick={() => change({ remove: a.id }, "Removed.")}>Remove</button>
