@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../../db/index";
 import { cartItems, carts, dishes, restaurants, users, type Allergen } from "../../db/schema";
 import { etaMinutes } from "./geo";
@@ -114,15 +114,17 @@ async function saveAvoid(tx: Tx, userId: string, have: string[], more: string[])
   return avoid;
 }
 
-export const saveLimit = (tx: Tx, userId: string, maxTotal: number) =>
-  tx.update(carts).set({ maxTotal: Math.floor(maxTotal) }).where(eq(carts.userId, userId));
+/** A client's argument can only lower the limit. What the person typed themselves (replace) may raise it. */
+export const saveLimit = (tx: Tx, userId: string, maxTotal: number, replace = false) =>
+  tx.update(carts).set({ maxTotal: replace ? Math.floor(maxTotal) : sql`least(${carts.maxTotal}, ${Math.floor(maxTotal)}::int)` })
+    .where(eq(carts.userId, userId));
 
 /** What code read in a chat message, saved before the model acts on it. */
 export function rememberChat(db: Db, userId: string, said: { allergens: string[]; maxTotal?: number }) {
   return db.transaction(async (tx) => {
     const cart = await lockCart(tx, userId);
     if (said.allergens.length) await saveAvoid(tx, userId, cart.avoidAllergens, said.allergens);
-    if (said.maxTotal) await saveLimit(tx, userId, said.maxTotal);
+    if (said.maxTotal) await saveLimit(tx, userId, said.maxTotal, true);
   });
 }
 

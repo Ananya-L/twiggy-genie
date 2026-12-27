@@ -27,9 +27,13 @@ export async function PUT(request: Request) {
   // Same lock as the cart, so an edit cannot slip in while an order is being placed.
   const updated = await getDb().transaction(async (tx) => {
     await lockCart(tx, userId);
-    // Saving the profile is the person restating their allergies, so ones picked up in chat are dropped.
-    await tx.update(carts).set({ avoidAllergens: [], maxTotal: null }).where(eq(carts.userId, userId));
-    const [user] = await tx.update(users).set(profileColumns(body.data)).where(eq(users.id, userId)).returning();
+    // Changing the allergy list is the person restating it, so ones picked up in chat are dropped then, and only then.
+    const columns = profileColumns(body.data);
+    const before = await getUser(tx, userId);
+    const same = String([...before.allergens, ...before.unverifiedAllergens].sort()) ===
+      String([...columns.allergens, ...columns.unverifiedAllergens].sort());
+    await tx.update(carts).set({ maxTotal: null, ...(same ? {} : { avoidAllergens: [] }) }).where(eq(carts.userId, userId));
+    const [user] = await tx.update(users).set(columns).where(eq(users.id, userId)).returning();
     return user;
   });
   return Response.json(view(updated));

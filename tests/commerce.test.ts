@@ -216,3 +216,11 @@ test("a total the person asked for is held to, and allergies from chat survive a
   expect(await placeOrder(db, user, idOf(first))).toMatchObject({ order_placed: true });
   expect(await viewCart(db, user)).toMatchObject({ avoid_allergens: ["peanut"], max_total: null });
 });
+
+test("an outside client can lower an asked total but not raise it, and search understands 'without'", async () => {
+  const user = await person("Bengaluru", { budget: 5000 });
+  await addToCart(db, user, { dishId: peanutFree, maxTotal: 100 });
+  expect(await previewOrder(db, user, 5000)).toMatchObject({ requires_second_confirmation: true });
+  const found = await searchRestaurants(db, user, { query: "dessert without peanuts" }) as { total_matches: number };
+  expect(found.total_matches).toBeGreaterThan(0);
+});

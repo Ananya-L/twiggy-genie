@@ -4,7 +4,7 @@ import { dishes, restaurants, type Diet } from "../../db/schema";
 import { eaterFor, getCartRow, getUser } from "./cart";
 import { etaMinutes, parseCity } from "./geo";
 import { fail } from "./result";
-import { dietAllows, violations } from "./safety";
+import { dietAllows, statedAllergens, violations } from "./safety";
 
 export type SearchFilters = {
   query?: string; cuisine?: string; diet?: Diet; maxPrice?: number; minRating?: number;
@@ -17,12 +17,15 @@ const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu)?.map
 // Words people add that name no dish: "veg lunch", "South Indian food", "something healthy".
 const FILLER = new Set(["a", "an", "the", "some", "something", "any", "food", "dish", "dishe", "item", "meal", "lunch", "dinner", "breakfast", "order", "me", "for"]);
 
+// "without peanuts" and "nut free" say what to leave out, not what a dish is called.
+const LEAVE_OUT = /\b(without|no|bina) (any )?(peanuts?|tree ?nuts?|nuts?|dairy|milk|gluten|soya?|eggs?|shellfish|seafood)\b|\b(peanut|nut|dairy|milk|gluten|soy|egg)[ -]free\b/g;
+
 /** Splits a free-text query into words to match and the filters hidden in it. */
 function readQuery(query: string) {
   const nonVeg = /\bnon[ -]?veg(etarian)?\b/g;
   const notSpicy = /\b(less|not|no|non)[ -]?spicy\b/g;
   const lower = query.toLowerCase();
-  const all = words(lower.replace(nonVeg, " ").replace(notSpicy, " "));
+  const all = words(lower.replace(LEAVE_OUT, " ").replace(nonVeg, " ").replace(notSpicy, " "));
   const has = (w: string) => all.includes(w);
   const mild = lower.search(notSpicy) >= 0 || has("mild");
   return {
@@ -38,7 +41,7 @@ function readQuery(query: string) {
 export async function searchRestaurants(db: Db, userId: string, f: SearchFilters = {}) {
   const user = await getUser(db, userId);
   const cart = await getCartRow(db, userId);
-  const eater = eaterFor(user, [...cart.avoidAllergens, ...(f.excludeAllergens ?? [])]);
+  const eater = eaterFor(user, [...cart.avoidAllergens, ...(f.excludeAllergens ?? []), ...statedAllergens(f.query ?? "")]);
   const city = f.city ? parseCity(f.city) : user.city;
   const openNow = f.openNow ?? true;
   const asked = readQuery(f.query ?? "");

@@ -59,6 +59,7 @@ test("allergies said in chat are found by code, and food talk adds none", () => 
     ["paneer butter masala for two", []],
     ["milk shake please", []],
     ["i am alergic to peanuts", ["peanut"]],
+    ["I am not allergic to peanuts but I am allergic to milk", ["dairy"]],
     ["allergik to milk", ["dairy"]],
     ["allergic to sesame", ["sesame"]],
     ["allergic to that", []],
@@ -74,4 +75,42 @@ test("a typed price limit is money, not minutes", () => {
 test("only a bare no refuses the preview", () => {
   for (const no of ["no", "No thanks.", "nahi", "don't order it", "cancel"]) expect(isPlainNo(no), no).toBe(true);
   for (const other of ["no onions please", "no, make it two", "yes", "nahi, dosa chahiye"]) expect(isPlainNo(other), other).toBe(false);
+});
+
+test("the many ways people say an allergy, and the ways they deny one", () => {
+  const cases: [string, string[]][] = [
+    ["I have an allergy to peanuts", ["peanut"]],
+    ["I'm allergic to the peanuts", ["peanut"]],
+    ["allergic to any kind of dairy", ["dairy"]],
+    ["allergic to both eggs and soy", ["egg", "soy"]],
+    ["allergies: egg", ["egg"]],
+    ["My allergies are peanuts and soy", ["peanut", "soy"]],
+    ["I am lactose intolerant", ["dairy"]],
+    ["I can't eat peanuts", ["peanut"]],
+    ["peanut-allergic here", ["peanut"]],
+    ["I'm not allergic to anything except peanuts", ["peanut"]],
+    ["\u092e\u0941\u091d\u0947 \u092e\u0942\u0902\u0917\u092b\u0932\u0940 \u0938\u0947 \u090f\u0932\u0930\u094d\u091c\u0940 \u0939\u0948", ["peanut"]],
+    ["mujhe allergy hai peanuts se", ["peanut"]],
+    ["peanut se mujhe allergy hai", ["peanut"]],
+    ["pizza with cheese and im allergic to peanuts", ["peanut"]],
+    ["I don't have a peanut allergy", []],
+    ["mujhe peanut allergy nahi hai", []],
+    ["peanut allergies: none", []],
+    ["no milk shake today", []],
+    ["no egg fried rice", []],
+  ];
+  for (const [said, tags] of cases) expect(statedAllergens(said), said).toEqual(tags);
+});
+
+test("'no allergies' in odd words blocks nothing, and an unreadable allergy blocks", () => {
+  for (const none of ["N/A", "null", "none that I know of", "no other allergies", "No Known Food Allergies", "kuch nahi"]) {
+    expect(normalizeAllergens([none]), none).toEqual({ known: [], unknown: [] });
+  }
+  expect(normalizeAllergens(["no nuts please"])).toEqual({ known: ["peanut", "tree_nut"], unknown: [] });
+  expect(normalizeAllergens(["\ud83e\udd5c"]).unknown).toEqual(["unreadable"]);
+});
+
+test("price limits with commas and other words, and numbers that are not money", () => {
+  expect(["under Rs 1,500", "within 300", "max 300", "under INR 300", "300 rupaye ke andar"].map(statedLimit)).toEqual([1500, 300, 300, 300, 300]);
+  expect(["under 500 calories", "under 30-40 minutes", "I'm under 18"].map(statedLimit)).toEqual([0, 0, 0]);
 });
