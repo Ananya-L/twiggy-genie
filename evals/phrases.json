@@ -1,0 +1,438 @@
+[
+[
+"I am allergic to peanuts",
+"peanut"
+],
+[
+"I have an allergy to peanuts",
+"peanut"
+],
+[
+"I can't eat peanuts",
+"peanut"
+],
+[
+"my allergies are peanuts",
+"peanut"
+],
+[
+"I am allergic to peanut",
+"peanut"
+],
+[
+"I have an allergy to peanut",
+"peanut"
+],
+[
+"I can't eat peanut",
+"peanut"
+],
+[
+"my allergies are peanut",
+"peanut"
+],
+[
+"I am allergic to groundnut",
+"peanut"
+],
+[
+"I have an allergy to groundnut",
+"peanut"
+],
+[
+"I can't eat groundnut",
+"peanut"
+],
+[
+"my allergies are groundnut",
+"peanut"
+],
+[
+"I am allergic to milk",
+"dairy"
+],
+[
+"I have an allergy to milk",
+"dairy"
+],
+[
+"I can't eat milk",
+"dairy"
+],
+[
+"my allergies are milk",
+"dairy"
+],
+[
+"I am allergic to dairy",
+"dairy"
+],
+[
+"I have an allergy to dairy",
+"dairy"
+],
+[
+"I can't eat dairy",
+"dairy"
+],
+[
+"my allergies are dairy",
+"dairy"
+],
+[
+"I am allergic to paneer",
+"dairy"
+],
+[
+"I have an allergy to paneer",
+"dairy"
+],
+[
+"I can't eat paneer",
+"dairy"
+],
+[
+"my allergies are paneer",
+"dairy"
+],
+[
+"I am allergic to lactose",
+"dairy"
+],
+[
+"I have an allergy to lactose",
+"dairy"
+],
+[
+"I can't eat lactose",
+"dairy"
+],
+[
+"my allergies are lactose",
+"dairy"
+],
+[
+"I am allergic to gluten",
+"gluten"
+],
+[
+"I have an allergy to gluten",
+"gluten"
+],
+[
+"I can't eat gluten",
+"gluten"
+],
+[
+"my allergies are gluten",
+"gluten"
+],
+[
+"I am allergic to wheat",
+"gluten"
+],
+[
+"I have an allergy to wheat",
+"gluten"
+],
+[
+"I can't eat wheat",
+"gluten"
+],
+[
+"my allergies are wheat",
+"gluten"
+],
+[
+"I am allergic to eggs",
+"egg"
+],
+[
+"I have an allergy to eggs",
+"egg"
+],
+[
+"I can't eat eggs",
+"egg"
+],
+[
+"my allergies are eggs",
+"egg"
+],
+[
+"I am allergic to egg",
+"egg"
+],
+[
+"I have an allergy to egg",
+"egg"
+],
+[
+"I can't eat egg",
+"egg"
+],
+[
+"my allergies are egg",
+"egg"
+],
+[
+"I am allergic to soy",
+"soy"
+],
+[
+"I have an allergy to soy",
+"soy"
+],
+[
+"I can't eat soy",
+"soy"
+],
+[
+"my allergies are soy",
+"soy"
+],
+[
+"I am allergic to soya",
+"soy"
+],
+[
+"I have an allergy to soya",
+"soy"
+],
+[
+"I can't eat soya",
+"soy"
+],
+[
+"my allergies are soya",
+"soy"
+],
+[
+"I am allergic to shellfish",
+"shellfish"
+],
+[
+"I have an allergy to shellfish",
+"shellfish"
+],
+[
+"I can't eat shellfish",
+"shellfish"
+],
+[
+"my allergies are shellfish",
+"shellfish"
+],
+[
+"I am allergic to prawns",
+"shellfish"
+],
+[
+"I have an allergy to prawns",
+"shellfish"
+],
+[
+"I can't eat prawns",
+"shellfish"
+],
+[
+"my allergies are prawns",
+"shellfish"
+],
+[
+"I am allergic to cashews",
+"tree_nut"
+],
+[
+"I have an allergy to cashews",
+"tree_nut"
+],
+[
+"I can't eat cashews",
+"tree_nut"
+],
+[
+"my allergies are cashews",
+"tree_nut"
+],
+[
+"I am allergic to almonds",
+"tree_nut"
+],
+[
+"I have an allergy to almonds",
+"tree_nut"
+],
+[
+"I can't eat almonds",
+"tree_nut"
+],
+[
+"my allergies are almonds",
+"tree_nut"
+],
+[
+"order me lunch, I'm allergic to peanuts",
+"peanut"
+],
+[
+"no peanuts please",
+"peanut"
+],
+[
+"something without peanuts",
+"peanut"
+],
+[
+"I am not allergic to peanuts",
+""
+],
+[
+"I have no peanuts allergy",
+""
+],
+[
+"order me lunch, I'm allergic to milk",
+"dairy"
+],
+[
+"no milk please",
+"dairy"
+],
+[
+"something without milk",
+"dairy"
+],
+[
+"I am not allergic to milk",
+""
+],
+[
+"I have no milk allergy",
+""
+],
+[
+"order me lunch, I'm allergic to eggs",
+"egg"
+],
+[
+"no eggs please",
+"egg"
+],
+[
+"something without eggs",
+"egg"
+],
+[
+"I am not allergic to eggs",
+""
+],
+[
+"I have no eggs allergy",
+""
+],
+[
+"order me lunch, I'm allergic to gluten",
+"gluten"
+],
+[
+"no gluten please",
+"gluten"
+],
+[
+"something without gluten",
+"gluten"
+],
+[
+"I am not allergic to gluten",
+""
+],
+[
+"I have no gluten allergy",
+""
+],
+[
+"order me lunch, I'm allergic to soy",
+"soy"
+],
+[
+"no soy please",
+"soy"
+],
+[
+"something without soy",
+"soy"
+],
+[
+"I am not allergic to soy",
+""
+],
+[
+"I have no soy allergy",
+""
+],
+[
+"paneer butter masala for two",
+""
+],
+[
+"a peanut chikki please",
+""
+],
+[
+"milk shake",
+""
+],
+[
+"egg fried rice",
+""
+],
+[
+"soya chaap roll",
+""
+],
+[
+"prawn curry",
+""
+],
+[
+"cashew curry for dinner",
+""
+],
+[
+"I love cheese",
+""
+],
+[
+"something spicy under 300",
+""
+],
+[
+"order my usual",
+""
+],
+[
+"make it two",
+""
+],
+[
+"no onions in my life",
+""
+],
+[
+"without the drama",
+""
+],
+[
+"surprise me",
+""
+],
+[
+"yes",
+""
+],
+[
+"no",
+""
+]
+]
