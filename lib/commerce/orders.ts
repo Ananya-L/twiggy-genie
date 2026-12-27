@@ -1,6 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../../db/index";
-import { cartItems, carts, confirmations, events, orderItems, orders, restaurants } from "../../db/schema";
+import { cartItems, carts, confirmations, events, orderItems, orders, restaurants, walletPayments } from "../../db/schema";
+import { balance } from "./wallet";
 import { lockCart, readCart, saveLimit, type Tx } from "./cart";
 import { fail } from "./result";
 
@@ -62,7 +63,7 @@ export function previewOrder(db: Db, userId: string, maxTotal?: number) {
   });
 }
 
-export function placeOrder(db: Db, userId: string, confirmationId: string, laterMinutes = 0) {
+export function placeOrder(db: Db, userId: string, confirmationId: string, laterMinutes = 0, useWallet = false) {
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);
     if (!isUuid(confirmationId)) return fail("CONFIRMATION_INVALID");
@@ -96,6 +97,9 @@ export function placeOrder(db: Db, userId: string, confirmationId: string, later
     }
 
     await closeOpen(tx, userId);
+    if (useWallet && (await balance(tx, userId)) < cart.total) {
+      return { ok: false as const, code: "INVALID_CONFIRMATION" as const, message: "Not enough money in the wallet. Nothing was ordered." };
+    }
     const [order] = await tx.insert(orders).values({
       userId, confirmationId, restaurantId: cart.restaurant.id, address: cart.user.address,
       total: cart.total, etaMinutes: cart.eta!,
@@ -104,6 +108,7 @@ export function placeOrder(db: Db, userId: string, confirmationId: string, later
     await tx.insert(orderItems).values(cart.items.map((i) => ({
       orderId: order.id, dishId: i.dish_id, name: i.name, unitPrice: i.unit_price, quantity: i.quantity,
     })));
+    if (useWallet) await tx.insert(walletPayments).values({ orderId: order.id, userId, amount: cart.total });
     await tx.delete(cartItems).where(eq(cartItems.userId, userId));
     await tx.insert(events).values({ userId, action: "Order placed", detail: `${cart.restaurant.name}, Rs ${order.total}` });
     // Allergies said in chat stay after the order. Saving the profile is what clears them.

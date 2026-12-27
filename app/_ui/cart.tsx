@@ -12,6 +12,7 @@ async function call(path: string, body?: unknown, method = "POST") {
 export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => void }) {
   const [preview, setPreview] = useState<Preview>();
   const [later, setLater] = useState(0);
+  const [wallet, setWallet] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -36,7 +37,7 @@ export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => voi
   });
 
   const place = () => run(async () => {
-    const data = await call("/api/orders", { confirmation_id: preview!.confirmation_id, later_minutes: later });
+    const data = await call("/api/orders", { confirmation_id: preview!.confirmation_id, later_minutes: later, use_wallet: wallet });
     if (data.status === "needs_second_confirmation") {
       setPreview({ ...preview!, confirmation_id: data.confirmation_id });
       setNote("Nothing ordered yet. This is over your limit, so press Place order once more.");
@@ -75,6 +76,7 @@ export function CartPanel({ cart, onChange }: { cart?: Cart; onChange: () => voi
                   <option value={0}>Now</option><option value={60}>In 1 hour</option><option value={120}>In 2 hours</option><option value={240}>In 4 hours</option>
                 </select>
               </label>
+              <label className="note aloud"><input type="checkbox" checked={wallet} onChange={(e) => setWallet(e.target.checked)} /> Pay from <a href="/wallet">wallet</a></label>
               <button className="wide" disabled={busy} onClick={place}>Place order · ₹{preview.total}</button>
             </>
           ) : <button className="wide" disabled={busy} onClick={review}>Review order</button>}

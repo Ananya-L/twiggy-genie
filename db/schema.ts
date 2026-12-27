@@ -202,3 +202,17 @@ export const oauthCodes = pgTable("oauth_codes", {
   expiresAt: at("expires_at").notNull(),
   usedAt: at("used_at"),
 });
+
+// A wallet of demo money. Its balance is coupons redeemed minus what paid for orders not cancelled,
+// so a cancelled order needs no refund step.
+export const redemptions = pgTable("redemptions", {
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  amount: integer("amount").notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.code] })]);
+
+export const walletPayments = pgTable("wallet_payments", {
+  orderId: uuid("order_id").primaryKey().references(() => orders.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  amount: integer("amount").notNull(),
+}, (t) => [index("wallet_payments_user").on(t.userId)]);

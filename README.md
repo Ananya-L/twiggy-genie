@@ -104,7 +104,7 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm test` | 252 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders, OAuth sign-in and 109 allergy sentences |
+| `npm test` | 253 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders, OAuth sign-in and 109 allergy sentences |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
 | `npm run test:oauth -- <url>` | OAuth sign-in as an outside assistant does it |
@@ -132,6 +132,7 @@ npm run dev
 | Bonus: group orders by shared link, with each friend's diet and allergies checked and a split bill | Done: "Group order" in the header |
 | OAuth 2.1 sign-in (PKCE, self-registration) for MCP clients, as well as pasted tokens | Done |
 | Saved addresses, activity record, ratings, receipts, book for later, installable on a phone | Done |
+| Wallet with demo money and coupons (never changes a total), browser tests (`npm run test:browser -- <url>`) | Done |
 | Backup chat model when the first cannot be reached | Done, covered by a unit test only |
 | `Dockerfile` for running outside Vercel | Written, not built or tested |
 | Safety page that shows what the code reads in a sentence, and a page to connect Claude Desktop, Cursor or Inspector | Done: `/safety` and `/connect` |

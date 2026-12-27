@@ -11,6 +11,7 @@ import { createUser } from "../lib/auth";
 import { activity, listAddresses, rateOrder, ratingOf, removeAddress, saveAddress, useAddress } from "../lib/commerce/account";
 import { addToCart } from "../lib/commerce/cart";
 import { CITIES } from "../lib/commerce/geo";
+import { balance, redeem } from "../lib/commerce/wallet";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "../lib/commerce/orders";
 
 let db: Db;
@@ -73,4 +74,24 @@ test("a booked order waits as SCHEDULED and can still be cancelled", async () =>
   const { order_id } = await placeOrder(db, me, preview.confirmation_id, 60) as { order_id: string };
   expect(await trackOrder(db, me, order_id)).toMatchObject({ status: "SCHEDULED" });
   expect(await cancelOrder(db, me, order_id)).toMatchObject({ status: "CANCELLED" });
+});
+
+test("wallet: a coupon works once, too little money places nothing, cancelling gives it back", async () => {
+  const me = await person();
+  const place = async () => {
+    await addToCart(db, me, { dishId: dish, quantity: 1, mode: "set" });
+    const preview = await previewOrder(db, me) as { confirmation_id: string; total: number };
+    return { total: preview.total, result: await placeOrder(db, me, preview.confirmation_id, 0, true) as { ok: boolean; order_id?: string } };
+  };
+  expect((await place()).result.ok).toBe(false);
+  expect(await activity(db, me)).toEqual([]);
+  expect(await redeem(db, me, "nonsense")).toMatchObject({ ok: false });
+  expect(await redeem(db, me, "constructor")).toMatchObject({ ok: false });
+  expect(await redeem(db, me, " welcome500 ")).toMatchObject({ ok: true, balance: 500 });
+  expect(await redeem(db, me, "WELCOME500")).toMatchObject({ ok: false });
+  const { total, result } = await place();
+  expect(result.ok).toBe(true);
+  expect(await balance(db, me)).toBe(500 - total);
+  await cancelOrder(db, me, result.order_id!);
+  expect(await balance(db, me)).toBe(500);
 });
