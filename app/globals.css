@@ -180,3 +180,9 @@ header .more nav a:hover, header .more nav button:hover:not(:disabled) { backgro
 .hello .ideas > button:hover:not(:disabled) { background: var(--sunk); filter: none; }
 .foryou, .safety { margin-top: 24px; } .foryou p { margin: 4px 0 0; }
 .safety > summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+
+/* Suggestions as cards, two to a row. */
+.hello .ideas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+.hello .ideas > button { display: flex; align-items: flex-end; min-height: 72px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); line-height: 1.35; }
+.hello .ideas > button:hover:not(:disabled) { background: var(--sunk); border-color: var(--accent); }
+.hello .ideas > button:not(.quiet) { grid-column: 1 / -1; min-height: 0; }
