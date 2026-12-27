@@ -154,3 +154,7 @@ main.pane pre.code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .starred { position: relative; display: grid; }
 .starred .star { position: absolute; top: 6px; right: 6px; padding: 2px 8px; background: none; border: 0; color: var(--accent); font-size: 20px; }
 .spent { font-size: 12px; margin: 4px 0 0; }
+
+.rate { display: flex; align-items: center; gap: 2px; margin: 8px 0; }
+.rate .star { background: none; border: 0; color: var(--accent); font-size: 26px; padding: 2px 4px; }
+header nav { flex-wrap: wrap; justify-content: flex-end; }

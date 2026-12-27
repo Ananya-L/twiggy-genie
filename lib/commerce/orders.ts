@@ -1,6 +1,6 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../../db/index";
-import { cartItems, carts, confirmations, orderItems, orders, restaurants } from "../../db/schema";
+import { cartItems, carts, confirmations, events, orderItems, orders, restaurants } from "../../db/schema";
 import { lockCart, readCart, saveLimit, type Tx } from "./cart";
 import { fail } from "./result";
 
@@ -101,6 +101,7 @@ export function placeOrder(db: Db, userId: string, confirmationId: string) {
       orderId: order.id, dishId: i.dish_id, name: i.name, unitPrice: i.unit_price, quantity: i.quantity,
     })));
     await tx.delete(cartItems).where(eq(cartItems.userId, userId));
+    await tx.insert(events).values({ userId, action: "Order placed", detail: `${cart.restaurant.name}, Rs ${order.total}` });
     // Allergies said in chat stay after the order. Saving the profile is what clears them.
     await tx.update(carts).set({ restaurantId: null, maxTotal: null }).where(eq(carts.userId, userId));
     return {
@@ -176,10 +177,11 @@ export async function listOrders(db: Db, userId: string) {
 export async function cancelOrder(db: Db, userId: string, orderId: string) {
   if (!isUuid(orderId)) return fail("NOT_FOUND");
   // The time limit is part of the update, so a slow request cannot cancel late.
-  await db.update(orders).set({ cancelledAt: sql`now()` }).where(and(
+  const cancelled = await db.update(orders).set({ cancelledAt: sql`now()` }).where(and(
     eq(orders.id, orderId), eq(orders.userId, userId), isNull(orders.cancelledAt),
     sql`${orders.placedAt} > now() - make_interval(secs => ${CANCEL_SECONDS})`,
-  ));
+  )).returning({ total: orders.total });
+  if (cancelled.length) await db.insert(events).values({ userId, action: "Order cancelled", detail: `Rs ${cancelled[0].total}` });
   const order = await trackOrder(db, userId, orderId);
   if (order.ok && order.status !== "CANCELLED") return fail("CANCEL_TOO_LATE", { order_id: orderId });
   return order;

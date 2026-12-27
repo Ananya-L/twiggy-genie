@@ -149,6 +149,8 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
         </div>
         <nav>
           <a href="/group">Group order</a>
+          <a href="/activity">Activity</a>
+          <a href="/addresses">Addresses</a>
           <a href="/safety">Safety</a>
           <a href="/connect">Connect</a>
           <button className="quiet small" onClick={() => setPanel("profile")}>Settings</button>

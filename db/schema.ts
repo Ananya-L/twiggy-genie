@@ -163,3 +163,25 @@ export const groupItems = pgTable("group_items", {
   check("group_items_quantity", sql`${t.quantity} between 1 and 10`),
   check("group_items_diet", sql`${t.diet} in ${oneOf(DIETS)}`),
 ]);
+
+// What happened on an account, for the person to read.
+export const events = pgTable("events", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  action: text("action").notNull(),
+  detail: text("detail").notNull(),
+  at: at("at").notNull().defaultNow(),
+}, (t) => [index("events_user_at").on(t.userId, t.at)]);
+
+export const ratings = pgTable("ratings", {
+  orderId: uuid("order_id").primaryKey().references(() => orders.id, { onDelete: "cascade" }),
+  stars: integer("stars").notNull(),
+}, (t) => [check("ratings_stars", sql`${t.stars} between 1 and 5`)]);
+
+export const addresses = pgTable("addresses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  label: text("label").notNull(),
+  address: text("address").notNull(),
+  city: text("city").notNull(),
+}, (t) => [index("addresses_user").on(t.userId)]);
