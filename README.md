@@ -133,7 +133,7 @@ npm run dev
 | OAuth 2.1 sign-in (PKCE, self-registration) for MCP clients, as well as pasted tokens | Done |
 | Saved addresses, activity record, ratings, receipts, book for later, installable on a phone | Done |
 | Wallet with demo money and coupons (never changes a total), browser tests (`npm run test:browser -- <url>`) | Done |
-| Card and UPI top-ups through Razorpay, test keys only (live keys are refused) | Built and unit tested; off until `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` are set. Not run against Razorpay |
+| Card and UPI top-ups through Razorpay, test keys only (live keys are refused) | On in test mode: Razorpay accepts the order. The signature check is covered by a unit test; no card payment has been completed end to end |
 | Food ideas from the weather (rain, heat, cold), time of day (breakfast to late night) and season | Done |
 | `/admin`: read-only totals, no personal data | Built; off until `ADMIN_KEY` is set |
 | Backup chat model when the first cannot be reached | Done, covered by a unit test only |
