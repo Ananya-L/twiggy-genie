@@ -15,6 +15,7 @@ export function useMic(onText: (text: string) => void) {
   const current = useRef<Recognition>(undefined);
 
   function toggle() {
+    hush(); // Stop reading first, so the mic does not hear our own voice.
     if (listening) return current.current?.stop();
     const Speech = engine();
     if (!Speech) return;
@@ -30,8 +31,10 @@ export function useMic(onText: (text: string) => void) {
   return { supported: Boolean(engine()), listening, toggle };
 }
 
+export const hush = () => window.speechSynthesis?.cancel();
+
 export function speak(text: string) {
-  window.speechSynthesis?.cancel();
+  hush();
   const words = new SpeechSynthesisUtterance(text.replaceAll("₹", "rupees ").replace(/\bRs\b/g, "rupees"));
   words.lang = "en-IN";
   window.speechSynthesis?.speak(words);

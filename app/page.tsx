@@ -12,7 +12,7 @@ import { Browse } from "./_ui/browse";
 import { CartPanel } from "./_ui/cart";
 import { Orders } from "./_ui/orders";
 import { Tracker } from "./_ui/tracker";
-import { speak, useMic } from "./_ui/voice";
+import { hush, speak, useMic } from "./_ui/voice";
 
 const TOOL_LABELS: Record<string, string> = {
   search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Updating your cart",
@@ -110,6 +110,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
   }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function say(text: string) {
+    hush();
     if (!text.trim() || busy) return;
     void sendMessage({ text });
     setInput("");
