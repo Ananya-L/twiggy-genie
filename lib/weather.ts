@@ -29,7 +29,7 @@ const EXTRA: Record<Feel, string[]> = {
   rainy: ["A hot soup", "Something spicy and fried under ₹250"],
   hot: ["Something cold to drink under ₹150", "A cold dessert"],
   cold: ["Something warm and spicy", "A hot drink under ₹100"],
-  mild: ["Something spicy under ₹300"],
+  mild: ["A filling meal under ₹350"],
 };
 
 export function ideasForWeather(celsius: number, rainMm: number, hour: number, month: number) {
