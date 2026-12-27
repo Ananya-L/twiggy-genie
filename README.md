@@ -8,7 +8,7 @@ Three pieces, one Next.js app: a commerce backend, a remote MCP server with 8 to
 
 ## Try it in 2 minutes
 
-Open the live link and pick **Vegetarian, peanut allergy** under "Try it now" (a fresh user, budget ₹500). Then tap:
+Open the live link and pick **Vegetarian, peanut allergy** under "Try without signing up" (a fresh user, budget ₹500). Then tap:
 
 | Tap or say | What you should see |
 |---|---|
@@ -21,8 +21,7 @@ Open the live link and pick **Vegetarian, peanut allergy** under "Try it now" (a
 | My usual (after one order) | The same basket, previewed again |
 | mujhe 300 ke andar kuch spicy veg khana chahiye | Hinglish reply, within ₹300 |
 
-![Demo home screen with one-tap tests](docs/demo-home.jpg)
-![An order over the limit asks for a second yes](docs/over-limit.jpg)
+![Home screen: three profiles to try without signing up](docs/demo-home.jpg)
 
 ## Test logins
 
@@ -107,6 +106,7 @@ npm run dev
 | `npm test` | Unit tests on an in-memory Postgres (PGlite) |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
+| `npm run test:traps -- <url> [--write]` | Safety traps over MCP, judged from the raw dataset, no LLM |
 | `npm run eval -- <url> [--ids=1,2] [--write]` | End-to-end agent evals |
 
 ## Feature status
@@ -150,7 +150,7 @@ npm run test:traps -- https://twiggy-genie-nine-self.vercel.app
 | 40 sample intents | 40/40 | 0 | 2.8 | 5.4s / 8.8s | $0.0464 |
 | Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 6.3s / 19.2s | $0.0141 |
 
-Run of 27 Dec 2026, all 46 cases passing. The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
+Run of 27 Dec 2026, all 46 cases passing (commit 42e74a5; two later small fixes, to allergy phrases and search words, have unit tests and passed the trap tests, but the full run was not repeated). The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
 The 40 sample intents from `data/intents.json`, plus 6 extra cases (Hinglish, a stated allergy, an injection bait, a multi-turn swap). Each runs end to end through `/api/chat` on a fresh user. Scoring reads tool results and the final cart and checks them against the raw dataset; no model grades anything. Latency is per intent, including the "yes" turn. Cost is computed from reported token usage at Claude Haiku 5.5 list prices.
 
@@ -168,5 +168,6 @@ Built with Claude Code (Anthropic) under my direction.
 | Evals | Ran them; found the swap failure in the browser, added it as a case, fixed the prompt and a history bug in the eval script |
 | Fixes | A second Claude session fixed logout (token now revoked) and a duplicate sign-up race |
 | Second round | Added live tracking, "your usual", voice and a redesigned screen; compared public READMEs for missing features, copying no code |
+| Final day | Ran a second agent as a hostile grader over MCP and fixed what it found; added the trap tests; skimmed public repos to compare, copying no code |
 
 The runtime model is Claude Haiku 5.5.
