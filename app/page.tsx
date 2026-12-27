@@ -3,100 +3,33 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { toolData, toolNameOf } from "@/lib/genie/gate";
+import { isPlainYes, textOf, toolData, toolNameOf } from "@/lib/genie/gate";
+import { type Cart, type Item, type Profile, send } from "./_ui/api";
+import { Auth, ProfileFields, profileFrom } from "./_ui/auth";
+import { Tracker } from "./_ui/tracker";
+import { speak, useMic } from "./_ui/voice";
 
-type Profile = { email: string; address: string; city: string; diet: string; allergens: string[]; budget: number | null };
-type Item = { dish_id: string; name: string; quantity: number; line_total: number };
-type Cart = { restaurant_name: string | null; items: Item[]; total: number; eta_minutes: number | null; requires_second_confirmation: boolean };
+const TOOL_LABELS: Record<string, string> = {
+  search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Updating your cart",
+  view_cart: "Checking your cart", preview_order: "Preparing the preview", place_order: "Placing your order",
+  track_order: "Checking your order", cancel_order: "Cancelling your order",
+};
 
-const CITIES = ["Bengaluru", "Mumbai", "Delhi", "Hyderabad", "Chennai", "Pune"];
-const ALLERGENS = ["dairy", "egg", "gluten", "peanut", "shellfish", "soy", "tree_nut"];
-
-async function send(path: string, method: string, body?: unknown) {
-  const res = await fetch(path, {
-    method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined,
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-  return data;
-}
-
-function profileFrom(form: FormData) {
-  return {
-    diet: form.get("diet"), city: form.get("city"), allergens: form.getAll("allergens"),
-    budget: form.get("budget") ? Number(form.get("budget")) : null,
-    address: String(form.get("address") ?? "").trim() || undefined,
-  };
-}
-
-function ProfileFields({ profile }: { profile?: Profile }) {
-  return (
-    <>
-      <label>Diet
-        <select name="diet" defaultValue={profile?.diet ?? "veg"}>
-          {["veg", "jain", "eggetarian", "nonveg"].map((d) => <option key={d}>{d}</option>)}
-        </select>
-      </label>
-      <label>City
-        <select name="city" defaultValue={profile?.city ?? "Bengaluru"}>{CITIES.map((c) => <option key={c}>{c}</option>)}</select>
-      </label>
-      <label>Delivery address<input name="address" maxLength={200} defaultValue={profile?.address} /></label>
-      <label>Default budget (₹)<input name="budget" type="number" min={1} defaultValue={profile?.budget ?? 500} /></label>
-      <fieldset className="checks card">
-        <legend>Allergies</legend>
-        {ALLERGENS.map((a) => (
-          <label key={a}><input type="checkbox" name="allergens" value={a} defaultChecked={profile?.allergens.includes(a)} />{a.replace("_", " ")}</label>
-        ))}
-      </fieldset>
-    </>
-  );
-}
-
-function Auth({ onDone }: { onDone: () => void }) {
-  const [signup, setSignup] = useState(false);
-  const [problem, setProblem] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const login = { email: form.get("email"), password: form.get("password") };
-    setBusy(true);
-    setProblem("");
-    try {
-      await send(signup ? "/api/auth/signup" : "/api/auth/login", "POST", signup ? { ...login, ...profileFrom(form) } : login);
-      onDone();
-    } catch (e) {
-      setProblem((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <main className="auth">
-      <h1>Twiggy Genie</h1>
-      <p className="note">Order food by chatting, in English or Hinglish. Six cities, one assistant.</p>
-      <form className="card" onSubmit={submit}>
-        <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
-        {signup && <ProfileFields />}
-        <button disabled={busy}>{signup ? "Create account" : "Log in"}</button>
-        {problem && <p className="warn" role="alert">{problem}</p>}
-      </form>
-      <button className="quiet" onClick={() => setSignup(!signup)}>{signup ? "I have an account" : "Create an account"}</button>
-    </main>
-  );
+// Suggestions follow the clock. The words are plain orders, so every safety rule applies to them as usual.
+function ideasFor(hour: number) {
+  const meal = hour < 11 ? "A light breakfast under ₹200" : hour < 16 ? "Lunch in 30 minutes"
+    : hour < 19 ? "An evening snack under ₹200" : "Dinner in 30 minutes";
+  return [meal, "Something spicy under ₹300", "Mujhe halka veg khana chahiye", "A dessert under 150"];
 }
 
 function ToolTrace({ part }: { part: UIMessage["parts"][number] }) {
-  const name = toolNameOf(part);
+  const name = toolNameOf(part)!;
   const { input, output, state } = part as { input?: unknown; output?: unknown; state?: string };
   const data = toolData(output);
   const status = state === "output-available" ? (data?.ok === false || !data ? "blocked" : "done") : state === "output-error" ? "failed" : "running";
   return (
-    <details>
-      <summary>{name} · {status}{status === "blocked" && data?.code ? ` (${String(data.code)})` : ""}</summary>
+    <details className={`trace ${status}`}>
+      <summary>{TOOL_LABELS[name] ?? name} <code>{name}</code>{status === "blocked" && data?.code ? ` · ${String(data.code)}` : ""}</summary>
       <pre>in: {JSON.stringify(input)}</pre>
       {data !== undefined && <pre>out: {JSON.stringify(data, null, 1)}</pre>}
     </details>
@@ -104,17 +37,18 @@ function ToolTrace({ part }: { part: UIMessage["parts"][number] }) {
 }
 
 // The preview the user says yes to is drawn from tool data, not from what the model wrote.
-function Preview({ part }: { part: UIMessage["parts"][number] }) {
+function Preview({ part, onYes }: { part: UIMessage["parts"][number]; onYes?: () => void }) {
   if (toolNameOf(part) !== "preview_order") return null;
   const data = toolData((part as { output?: unknown }).output);
   if (!data?.ok) return null;
   const items = data.items as Item[];
   return (
-    <div className="card">
+    <div className="card preview">
       <h2>Order preview · {String(data.restaurant_name)}</h2>
       {items.map((i) => <div className="row" key={i.dish_id}><span>{i.quantity} × {i.name}</span><span>₹{i.line_total}</span></div>)}
-      <div className="row"><strong>Total</strong><strong>₹{String(data.total)}</strong></div>
+      <div className="row total"><strong>Total</strong><strong>₹{String(data.total)}</strong></div>
       <p className="note">About {String(data.eta_minutes)} min to {String(data.address)}</p>
+      {onYes && <button onClick={onYes}>Yes, place this order</button>}
     </div>
   );
 }
@@ -125,20 +59,30 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
   const [panel, setPanel] = useState<"profile" | "token">();
   const [token, setToken] = useState("");
   const [note, setNote] = useState("");
+  const [readAloud, setReadAloud] = useState(false);
   const [transport] = useState(() => new DefaultChatTransport({ api: "/api/chat" }));
   const { messages, sendMessage, setMessages, status, error } = useChat({ transport });
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
+  const last = messages.at(-1);
 
   const loadCart = useCallback(() => send("/api/cart", "GET").then(setCart).catch(() => setCart(undefined)), []);
   useEffect(() => { if (!busy) void loadCart(); }, [busy, loadCart]);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [messages]);
+  useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [messages, busy]);
+  // After each reply: refresh "your usual", and read the answer out if asked.
+  useEffect(() => {
+    if (status !== "ready" || last?.role !== "assistant") return;
+    onProfile();
+    if (readAloud) speak(textOf(last));
+  }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function say(text: string) {
     if (!text.trim() || busy) return;
     void sendMessage({ text });
     setInput("");
   }
+  // A spoken "yes" waits for a tap, so a misheard word cannot place an order.
+  const mic = useMic((heard) => (isPlainYes(heard) ? setInput(heard) : say(heard)));
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,55 +97,85 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
     }
   }
 
+  const usual = profile.usual;
   return (
     <main className="app">
       <header>
-        <h1>Twiggy Genie</h1>
-        <span className="note">{profile.city} · {profile.diet}{profile.allergens.length ? ` · no ${profile.allergens.join(", ")}` : ""}</span>
-        <button className="quiet" onClick={() => setPanel(panel === "profile" ? undefined : "profile")}>Profile</button>
-        <button className="quiet" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
-        <button className="quiet" onClick={() => setMessages([])}>New chat</button>
-        <button className="quiet" onClick={() => send("/api/auth/logout", "POST").then(onLogout)}>Log out</button>
+        <h1 className="brand">Twiggy Genie</h1>
+        <div className="chips">
+          <span>{profile.city}</span><span>{profile.diet}</span>
+          {profile.allergens.map((a) => <span key={a} className="no">no {a.replace("_", " ")}</span>)}
+          {profile.budget ? <span>₹{profile.budget}</span> : null}
+        </div>
+        <nav>
+          <button className="quiet small" onClick={() => setPanel(panel === "profile" ? undefined : "profile")}>Profile</button>
+          <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
+          <button className="quiet small" onClick={() => setMessages([])}>New chat</button>
+          <button className="quiet small" onClick={() => send("/api/auth/logout", "POST").then(onLogout)}>Log out</button>
+        </nav>
       </header>
 
       <section className="chat">
-        <div className="log" aria-live="polite">
-          {messages.length === 0 && <p className="note">Try: “something spicy under ₹300”, “chicken biryani for two”, or “mujhe halka veg khana chahiye”.</p>}
+        <div className="log" ref={log} aria-live="polite">
+          {messages.length === 0 && (
+            <div className="hello">
+              <h2>What are you hungry for?</h2>
+              <p className="note">Type or speak, in English or Hinglish. Nothing is ordered until you say yes.</p>
+              <div className="ideas">
+                {usual && <button onClick={() => say("Order my usual")}>Your usual: {usual.items.map((i) => i.name).join(", ")} from {usual.restaurant_name}</button>}
+                {ideasFor(new Date().getHours()).map((idea) => <button className="quiet" key={idea} onClick={() => say(idea)}>{idea}</button>)}
+              </div>
+            </div>
+          )}
           {messages.map((m) => (
             <div key={m.id} className={`msg ${m.role}`}>
               {m.parts.map((part, i) =>
                 part.type === "text" ? <div key={i}>{part.text}</div>
-                : toolNameOf(part) ? <div key={i}><ToolTrace part={part} /><Preview part={part} /></div>
-                : null,
+                : toolNameOf(part) ? (
+                  <div key={i}>
+                    <ToolTrace part={part} />
+                    {/* Only the newest preview can be confirmed; the server checks this too. */}
+                    <Preview part={part} onYes={m === last && !busy ? () => say("yes") : undefined} />
+                  </div>
+                ) : null,
               )}
             </div>
           ))}
-          {status === "submitted" && <p className="note">Genie is thinking…</p>}
+          {status === "submitted" && <p className="thinking" aria-label="Genie is thinking"><i /><i /><i /></p>}
           {error && <p className="warn" role="alert">{error.message}</p>}
-          <div ref={end} />
+          <Tracker paused={busy} onCancel={() => say("Cancel my order")} />
         </div>
         <form className="compose" onSubmit={(e) => { e.preventDefault(); say(input); }}>
+          {mic.supported && (
+            <button type="button" className={mic.listening ? "mic on" : "mic quiet"} onClick={mic.toggle} disabled={busy} aria-pressed={mic.listening}>
+              {mic.listening ? "Listening…" : "Speak"}
+            </button>
+          )}
           <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={1000} placeholder="What would you like to eat?" aria-label="Message" />
           <button disabled={busy || !input.trim()}>Send</button>
         </form>
+        <label className="aloud">
+          <input type="checkbox" checked={readAloud} onChange={(e) => { setReadAloud(e.target.checked); if (!e.target.checked) window.speechSynthesis?.cancel(); }} />
+          Read replies aloud
+        </label>
       </section>
 
       <aside className="side">
         <div className="card">
           <h2>Your cart</h2>
-          {!cart?.items.length && <p className="note">Empty</p>}
+          {!cart?.items.length && <p className="note">Empty. Ask for something tasty.</p>}
           {cart?.items.length ? (
             <>
               <p className="note">{cart.restaurant_name}</p>
               {cart.items.map((i) => <div className="row" key={i.dish_id}><span>{i.quantity} × {i.name}</span><span>₹{i.line_total}</span></div>)}
-              <div className="row"><strong>Total</strong><strong>₹{cart.total}</strong></div>
+              <div className="row total"><strong>Total</strong><strong>₹{cart.total}</strong></div>
               <p className="note">About {cart.eta_minutes} min</p>
-              {cart.requires_second_confirmation && <p className="warn">Needs a second confirmation.</p>}
+              {cart.requires_second_confirmation && <p className="warn">Over your limit: we will ask twice.</p>}
             </>
           ) : null}
         </div>
         {panel === "profile" && (
-          <form className="card" onSubmit={saveProfile}>
+          <form className="card stack" onSubmit={saveProfile}>
             <ProfileFields profile={profile} />
             <button>Save</button>
             {note && <p className="warn">{note}</p>}

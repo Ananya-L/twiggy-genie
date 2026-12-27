@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { getUser, lockCart } from "@/lib/commerce/cart";
+import { usualOrder } from "@/lib/commerce/orders";
 import { error, readBody } from "@/lib/http";
 import { profileColumns, profileSchema } from "@/lib/profile";
 import { sessionUser } from "@/lib/session";
@@ -14,7 +15,8 @@ const view = (u: typeof users.$inferSelect) => ({
 export async function GET(request: Request) {
   const userId = await sessionUser(request);
   if (!userId) return error(401, "Sign in first.");
-  return Response.json(view(await getUser(getDb(), userId)));
+  const db = getDb();
+  return Response.json({ ...view(await getUser(db, userId)), usual: await usualOrder(db, userId) });
 }
 
 export async function PUT(request: Request) {

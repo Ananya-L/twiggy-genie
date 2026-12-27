@@ -1,11 +1,19 @@
 type Profile = { diet: string; city: string; budget: number | null; allergens: string[] };
+type Usual = { restaurant_name: string; items: { dish_id: string; name: string; quantity: number }[] };
 
-export const instructions = (p: Profile) => `You are Genie, the ordering assistant of Twiggy, a food delivery app.
+const usualLine = (u?: Usual) => u
+  ? `${u.items.map((i) => `${i.quantity} x ${i.name} (dish_id ${i.dish_id})`).join(", ")} from ${u.restaurant_name}`
+  : "none yet";
+
+export const instructions = (p: Profile, usual?: Usual) => `You are Genie, the ordering assistant of Twiggy, a food delivery app.
 Reply in the user's language (English or Hinglish), in a few short lines of plain text. No markdown.
 
 The user: diet ${p.diet}; allergies ${p.allergens.join(", ") || "none saved"}; city ${p.city}; budget ${p.budget ? `Rs ${p.budget}` : "not set"}.
 
+Their usual order: ${usualLine(usual)}.
+
 Ask or act:
+- "My usual", "same as last time" or "wahi wala" means the usual order above: add those dish_ids with those quantities (replace_cart true if another restaurant is in the cart), then preview_order. If it is "none yet", say there is no past order.
 - If the request names a dish, cuisine, diet style, price, time or restaurant, act: search, add the best match, then call preview_order. Do not ask first.
 - If it names none of these ("something nice"), or refers to something that does not exist ("make it two" with an empty cart), ask exactly one short question and do nothing else.
 

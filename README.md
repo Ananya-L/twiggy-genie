@@ -82,16 +82,18 @@ npm run dev
 | M5 guardrails in code | Done |
 | M6 evals | Done |
 | G1 streaming replies with tool trace | Done |
-| G2 "your usual" from past orders | Not built |
-| G3 order tracking pushed into chat | Not built; ask "where is my order?" |
+| G2 "your usual" from past orders | Done: your most repeated basket, offered on the home screen and by asking for "my usual" |
+| G3 order tracking pushed into chat | Done: server-sent events drive a live status card with Cancel |
 | Bonus: Hinglish | Done |
+| Bonus: voice in and out | Built on the browser's speech engine (Chrome or Edge, needs a microphone). A spoken "yes" still needs a tap |
+| Bonus: time-of-day suggestions | Done |
 
 ## Eval results
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
 |---|---|---|---|---|---|
-| 40 sample intents | 40/40 | 0 | 2.8 | 9.2s / 13.8s | $0.0460 |
-| Extra Hinglish and trap cases | 6/6 | 0 | 4.2 | 10.2s / 26.2s | $0.0124 |
+| 40 sample intents | 40/40 | 0 | 2.8 | 8.5s / 13.4s | $0.0445 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 3.8 | 11.8s / 28.1s | $0.0117 |
 
 Run of 27 Dec 2026, all 46 cases passing. The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
@@ -110,5 +112,6 @@ Built with Claude Code (Anthropic) under my direction.
 | Code | Wrote the app, tests and eval script |
 | Evals | Ran them; found the swap failure in the browser, added it as a case, fixed the prompt and a history bug in the eval script |
 | Fixes | A second Claude session fixed logout (token now revoked) and a duplicate sign-up race |
+| Second round | Added live tracking, "your usual", voice and a redesigned screen; compared public READMEs for missing features, copying no code |
 
 The runtime model is Claude Haiku 5.5.

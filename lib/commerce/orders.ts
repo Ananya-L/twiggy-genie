@@ -133,6 +133,28 @@ export async function trackOrder(db: Db | Tx, userId: string, orderId?: string) 
   };
 }
 
+/** The basket this user ordered most often (ties go to the latest). Cancelled orders do not count. */
+export async function usualOrder(db: Db, userId: string) {
+  const rows = await db.select({
+    orderId: orders.id, restaurantName: restaurants.name,
+    dishId: orderItems.dishId, name: orderItems.name, quantity: orderItems.quantity,
+  }).from(orders)
+    .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .innerJoin(restaurants, eq(restaurants.id, orders.restaurantId))
+    .where(and(eq(orders.userId, userId), isNull(orders.cancelledAt)))
+    .orderBy(desc(orders.placedAt), orderItems.dishId).limit(200);
+  const baskets = Map.groupBy(rows, (r) => r.orderId);
+  const times = Map.groupBy(baskets.values(), (items) => items.map((i) => `${i.dishId}x${i.quantity}`).join());
+  // Map keeps newest-first order and sort is stable, so a tie keeps the latest basket.
+  const [best] = [...times.values()].sort((a, b) => b.length - a.length);
+  if (!best) return undefined;
+  return {
+    restaurant_name: best[0][0].restaurantName,
+    items: best[0].map((i) => ({ dish_id: i.dishId, name: i.name, quantity: i.quantity })),
+    times: best.length,
+  };
+}
+
 export async function cancelOrder(db: Db, userId: string, orderId: string) {
   if (!isUuid(orderId)) return fail("NOT_FOUND");
   // The time limit is part of the update, so a slow request cannot cancel late.

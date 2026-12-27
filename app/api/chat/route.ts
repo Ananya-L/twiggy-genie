@@ -6,6 +6,7 @@ import {
 import { getDb } from "@/db";
 import { bearer, findToken, withinLimit } from "@/lib/auth";
 import { getUser } from "@/lib/commerce/cart";
+import { usualOrder } from "@/lib/commerce/orders";
 import { looksHinglish, pendingConfirmation, placedReply, textOf, toolData } from "@/lib/genie/gate";
 import { openMcp } from "@/lib/genie/mcp";
 import { instructions } from "@/lib/genie/prompt";
@@ -84,13 +85,13 @@ export async function POST(request: Request) {
     });
   }
 
-  const user = await getUser(db, found.userId);
+  const [user, usual] = await Promise.all([getUser(db, found.userId), usualOrder(db, found.userId)]);
   const { place_order: _placedByCodeOnly, ...tools } = await mcp.tools();
   const result = streamText({
     model: anthropic(process.env.LLM_MODEL || "claude-haiku-5-5"),
     instructions: {
       role: "system",
-      content: instructions(user),
+      content: instructions(user, usual),
       providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } },
     },
     messages: await convertToModelMessages(messages, { ignoreIncompleteToolCalls: true }),

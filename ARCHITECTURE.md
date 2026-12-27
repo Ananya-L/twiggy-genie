@@ -67,6 +67,12 @@ Act if the message gives a dish, cuisine, diet style, price, time or restaurant.
 
 **What it shows.** One passing run proves little with a model. Diet, allergies and ordering are enforced in code for that reason; only choices like this one are left to the instruction.
 
+## Tracking, "your usual" and voice
+
+- **Tracking:** [/api/orders/events](app/api/orders/events/route.ts) is server-sent events. It reads the latest order every 5 seconds and sends it when the status changes. The card sits outside the chat history, so it can never be the message before a "yes".
+- **Your usual:** [usualOrder](lib/commerce/orders.ts) picks the basket ordered most often, ignoring cancelled orders. It is added to Genie's instructions; the dishes still go through `add_to_cart`, so a new allergy blocks an old favourite.
+- **Voice:** the browser's speech engine. A spoken "yes" is put in the box for a tap, because a misheard word must not place an order.
+
 ## Trade-offs and limits
 
 - An outside client can call preview then place without asking its human. The server cannot see that; it marks the tool destructive so clients can prompt.
