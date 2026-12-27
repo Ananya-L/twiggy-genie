@@ -186,3 +186,17 @@ header .more nav a:hover, header .more nav button:hover:not(:disabled) { backgro
 .hello .ideas > button { display: flex; align-items: flex-end; min-height: 72px; padding: 14px 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); line-height: 1.35; }
 .hello .ideas > button:hover:not(:disabled) { background: var(--sunk); border-color: var(--accent); }
 .hello .ideas > button:not(.quiet) { grid-column: 1 / -1; min-height: 0; }
+
+/* One quiet neutral ramp for every screen; the accent is kept for actions. */
+:root { --bg: #f6f7f6; --card: #ffffff; --sunk: #eceeed; --ink: #161a18; --muted: #5a625e; --line: #dfe3e1; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111312; --card: #191c1b; --sunk: #222625; --ink: #eef0ef; --muted: #a2aaa6; --line: #2b302e; }
+}
+body { font-variant-numeric: tabular-nums; }
+.pane { max-width: 640px; margin-inline: auto; padding: 32px 24px 64px; }
+.pane h1 { font-size: 28px; font-weight: 600; margin: 16px 0 8px; }
+.pane h2 { margin-top: 32px; }
+.pane .row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pane .stack { display: grid; gap: 12px; margin-top: 16px; }
+.card { box-shadow: none; border: 1px solid var(--line); }
+input, select { padding: 10px 12px; }
