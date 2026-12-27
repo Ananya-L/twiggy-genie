@@ -1,8 +1,8 @@
 // The yes-gate. An order is placed only when code sees a plain yes right after a preview.
 import type { UIMessage } from "ai";
 
-const LEAD = "yes|yeah|yep|yup|confirm|confirmed|go ahead|place it|place order|place the order|order it|haan|haa|han ji|haan ji|ji haan|kar do|order kar do|हाँ|हां";
-const TAIL = "please|confirm|go ahead|place it|place the order|place order|order it|kar do|order kar do|ji|bhai";
+const LEAD = "yes|yeah|yep|yup|confirm order|confirm the order|confirm|confirmed|go ahead|place it|place order|place the order|order it|haan|haa|han ji|haan ji|ji haan|kar do|order kar do|हाँ|हां";
+const TAIL = "please|confirm order|confirm the order|confirm|and place it|go ahead|place it|place the order|place order|order it|kar do|order kar do|ji|bhai";
 const PLAIN_YES = new RegExp(`^(${LEAD})( (${TAIL}))*$`);
 
 /** "yes" passes. "yes but make it two" does not. */

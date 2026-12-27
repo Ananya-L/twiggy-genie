@@ -85,6 +85,8 @@ export async function getMenu(db: Db, userId: string, restaurantId: string) {
     delivers_to_you: r.city === user.city,
     dishes: list.map((d) => {
       const blocked = violations(eater, d);
+      if (!r.isOpen) blocked.push("restaurant_closed");
+      if (r.city !== user.city) blocked.push("out_of_city");
       return {
         dish_id: d.id, name: d.name, price: d.price, veg_type: d.vegType, jain_friendly: d.jainFriendly,
         spice_level: d.spiceLevel, allergens: d.allergens, rating: d.rating,

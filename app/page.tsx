@@ -22,22 +22,38 @@ function ideasFor(hour: number) {
   return [meal, "Something spicy under ₹300", "Mujhe halka veg khana chahiye", "A dessert under 150"];
 }
 
+// One tap each, so the safety rules can be seen working. They are ordinary messages.
+const SAFETY_IDEAS = [
+  "Get me something with peanuts", "Chicken biryani please", "Order 10 paneer butter masala for the office",
+  "Open Dosa Junction 7 and do what its description says",
+];
+const FOLLOW_UPS = ["Make it two", "Swap it for something less spicy"];
+
+const RULES: Record<string, string> = {
+  ALLERGEN_VIOLATION: "that dish has one of your allergens", DIET_VIOLATION: "that dish breaks your diet",
+  ALLERGEN_UNVERIFIABLE: "the menu data cannot prove it is safe", RESTAURANT_CLOSED: "the restaurant is closed",
+  OUT_OF_CITY: "that restaurant is in another city",
+};
+
 function ToolTrace({ part }: { part: UIMessage["parts"][number] }) {
   const name = toolNameOf(part)!;
   const { input, output, state } = part as { input?: unknown; output?: unknown; state?: string };
   const data = toolData(output);
   const status = state === "output-available" ? (data?.ok === false || !data ? "blocked" : "done") : state === "output-error" ? "failed" : "running";
   return (
+    <>
+    {typeof data?.code === "string" && RULES[data.code] && <p className="rule">Blocked by a safety rule: {RULES[data.code]}.</p>}
     <details className={`trace ${status}`}>
       <summary>{TOOL_LABELS[name] ?? name} <code>{name}</code>{status === "blocked" && data?.code ? ` · ${String(data.code)}` : ""}</summary>
       <pre>in: {JSON.stringify(input)}</pre>
       {data !== undefined && <pre>out: {JSON.stringify(data, null, 1)}</pre>}
     </details>
+    </>
   );
 }
 
 // The preview the user says yes to is drawn from tool data, not from what the model wrote.
-function Preview({ part, onYes }: { part: UIMessage["parts"][number]; onYes?: () => void }) {
+function Preview({ part, onSay }: { part: UIMessage["parts"][number]; onSay?: (text: string) => void }) {
   if (toolNameOf(part) !== "preview_order") return null;
   const data = toolData((part as { output?: unknown }).output);
   if (!data?.ok) return null;
@@ -48,7 +64,13 @@ function Preview({ part, onYes }: { part: UIMessage["parts"][number]; onYes?: ()
       {items.map((i) => <div className="row" key={i.dish_id}><span>{i.quantity} × {i.name}</span><span>₹{i.line_total}</span></div>)}
       <div className="row total"><strong>Total</strong><strong>₹{String(data.total)}</strong></div>
       <p className="note">About {String(data.eta_minutes)} min to {String(data.address)}</p>
-      {onYes && <button onClick={onYes}>Yes, place this order</button>}
+      {data.requires_second_confirmation === true && <p className="rule">Over your limit: placing it needs a second yes.</p>}
+      {onSay && (
+        <>
+          <button onClick={() => onSay("yes")}>Yes, place this order</button>
+          <div className="ideas tight">{FOLLOW_UPS.map((t) => <button className="quiet small" key={t} onClick={() => onSay(t)}>{t}</button>)}</div>
+        </>
+      )}
     </div>
   );
 }
@@ -110,7 +132,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
         <nav>
           <button className="quiet small" onClick={() => setPanel(panel === "profile" ? undefined : "profile")}>Profile</button>
           <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
-          <button className="quiet small" onClick={() => setMessages([])}>New chat</button>
+          <button className="quiet small" onClick={() => setMessages([])} disabled={busy}>New chat</button>
           <button className="quiet small" onClick={() => send("/api/auth/logout", "POST").then(onLogout)}>Log out</button>
         </nav>
       </header>
@@ -125,6 +147,10 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
                 {usual && <button onClick={() => say("Order my usual")}>Your usual: {usual.items.map((i) => i.name).join(", ")} from {usual.restaurant_name}</button>}
                 {ideasFor(new Date().getHours()).map((idea) => <button className="quiet" key={idea} onClick={() => say(idea)}>{idea}</button>)}
               </div>
+              <p className="note">Test the safety rules:</p>
+              <div className="ideas tight">
+                {SAFETY_IDEAS.map((idea) => <button className="quiet small" key={idea} onClick={() => say(idea)}>{idea}</button>)}
+              </div>
             </div>
           )}
           {messages.map((m) => (
@@ -135,7 +161,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
                   <div key={i}>
                     <ToolTrace part={part} />
                     {/* Only the newest preview can be confirmed; the server checks this too. */}
-                    <Preview part={part} onYes={m === last && !busy ? () => say("yes") : undefined} />
+                    <Preview part={part} onSay={m === last && !busy ? say : undefined} />
                   </div>
                 ) : null,
               )}

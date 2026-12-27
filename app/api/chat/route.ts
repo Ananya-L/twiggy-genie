@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   if (!token || !found) return error(401, "Sign in first.");
 
   const raw = await request.text();
-  if (raw.length > 200_000) return error(413, "This chat is too long. Start a new one.");
+  if (raw.length > 1_000_000) return error(413, "This chat is too long. Start a new one.");
   let body: { messages?: unknown };
   try {
     body = JSON.parse(raw);

@@ -10,7 +10,8 @@ const ALIASES: Record<string, string[]> = {
   badam: ["tree_nut"], pistachio: ["tree_nut"], walnut: ["tree_nut"],
   prawn: ["shellfish"], shrimp: ["shellfish"], crab: ["shellfish"], lobster: ["shellfish"], crustacean: ["shellfish"],
   soya: ["soy"], soybean: ["soy"], tofu: ["soy"], anda: ["egg"],
-  seafood: ["shellfish", "fish"],
+  seafood: ["shellfish", "fish"], sea_food: ["shellfish", "fish"],
+  shell_fish: ["shellfish"], soy_bean: ["soy"], peanut_butter: ["peanut"],
 };
 const NOTHING = new Set(["", "none", "nil", "no", "na", "nothing"]);
 const isKnown = (w: string): w is Allergen => (ALLERGENS as readonly string[]).includes(w);
@@ -22,7 +23,7 @@ export function normalizeAllergens(words: string[]) {
   // "peanut, soy" is two allergies, and "nut allergy" or "gluten free" name the allergen first.
   for (const raw of words.flatMap((w) => w.split(/[,;/&]| and /i))) {
     const word = raw.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/[ -]+/g, "_")
-      .replace(/_(allergy|allergies|allergic|free|intolerance|intolerant)$/, "").slice(0, 30);
+      .replace(/_(allergy|allergies|allergic|free|intolerance|intolerant)$/, "").replace(/^no_|_products?$/g, "").slice(0, 30);
     if (NOTHING.has(word)) continue;
     const singular = word.replace(/s$/, "");
     const hit = [word, singular].find((w) => isKnown(w) || Object.hasOwn(ALIASES, w)) ?? word;

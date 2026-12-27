@@ -1,21 +1,27 @@
 import { z } from "zod";
 import { DIETS } from "../../db/schema";
+import { DIET_SPELLINGS } from "../profile";
 
 const id = z.string().min(1).max(64);
 const words = z.array(z.string().max(40)).max(20);
+
+// Some clients send numbers as text and diets in their own spelling.
+const num = <S extends z.ZodType>(schema: S) =>
+  z.preprocess((v) => (typeof v === "string" && v.trim() !== "" ? Number(v) : v), schema);
+const diet = z.preprocess((v) => (typeof v === "string" ? (DIET_SPELLINGS[v.trim().toLowerCase()] ?? v) : v), z.enum(DIETS));
 
 // Strict inputs: a wrong key such as "qty" is an error, not a silent default.
 export const inputs = {
   search_restaurants: z.strictObject({
     query: z.string().max(100).optional().describe("Words from a dish, restaurant or cuisine name"),
     cuisine: z.string().max(40).optional(),
-    diet: z.enum(DIETS).optional().describe("Narrows the profile diet, never widens it"),
+    diet: diet.optional().describe("Narrows the profile diet, never widens it"),
     veg: z.boolean().optional().describe("Same as diet: veg"),
-    max_price: z.number().positive().optional().describe("Highest price of one dish, in rupees"),
-    min_rating: z.number().min(0).max(5).optional(),
-    max_eta_minutes: z.number().positive().optional().describe("Preparation plus travel"),
-    min_spice: z.number().int().min(0).max(5).optional(),
-    max_spice: z.number().int().min(0).max(5).optional(),
+    max_price: num(z.number().positive()).optional().describe("Highest price of one dish, in rupees"),
+    min_rating: num(z.number().min(0).max(5)).optional(),
+    max_eta_minutes: num(z.number().positive()).optional().describe("Preparation plus travel"),
+    min_spice: num(z.number().int().min(0).max(5)).optional(),
+    max_spice: num(z.number().int().min(0).max(5)).optional(),
     exclude_allergens: words.optional(),
     city: z.string().max(40).optional().describe("Defaults to the user's city"),
     open_now: z.boolean().optional().describe("Default true"),
@@ -23,7 +29,8 @@ export const inputs = {
   get_menu: z.strictObject({ restaurant_id: id }),
   add_to_cart: z.strictObject({
     dish_id: id,
-    quantity: z.number().int().min(0).max(50).default(1),
+    restaurant_id: id.optional().describe("Not needed: the dish id already names its restaurant"),
+    quantity: num(z.number().int().min(0).max(50)).default(1),
     mode: z.enum(["add", "set"]).default("add").describe("set replaces the quantity; set 0 removes the dish"),
     replace_cart: z.boolean().optional().describe("Empty a cart from another restaurant. Ask the user first"),
     avoid_allergens: words.optional().describe("Allergies the user mentioned in this conversation"),

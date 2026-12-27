@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { carts, users } from "@/db/schema";
 import { getUser, lockCart } from "@/lib/commerce/cart";
 import { usualOrder } from "@/lib/commerce/orders";
 import { error, readBody } from "@/lib/http";
@@ -27,6 +27,8 @@ export async function PUT(request: Request) {
   // Same lock as the cart, so an edit cannot slip in while an order is being placed.
   const updated = await getDb().transaction(async (tx) => {
     await lockCart(tx, userId);
+    // Saving the profile is the person restating their allergies, so ones picked up in chat are dropped.
+    await tx.update(carts).set({ avoidAllergens: [] }).where(eq(carts.userId, userId));
     const [user] = await tx.update(users).set(profileColumns(body.data)).where(eq(users.id, userId)).returning();
     return user;
   });

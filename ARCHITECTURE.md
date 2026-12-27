@@ -19,6 +19,33 @@ One Next.js app on Vercel (Singapore), one Postgres database.
 - Genie is a real MCP client of its own server. That costs one extra hop and proves the chat has no private shortcut.
 - `/mcp` is stateless: a new server object per request, so any instance can answer.
 
+## One order, step by step
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant G as Genie (/api/chat)
+  participant M as MCP (/mcp)
+  participant D as Postgres
+  U->>G: "paneer butter masala"
+  G->>M: search_restaurants, add_to_cart
+  M->>D: lock cart row, check diet, allergy, open
+  G->>M: preview_order
+  M->>D: save confirmation (fingerprint, 10 min)
+  G-->>U: preview card
+  U->>G: "yes"
+  Note over G: code checks a preview sits directly above; no model call
+  G->>M: place_order(confirmation_id)
+  M->>D: lock, compare fingerprint, re-check rules
+  alt above ₹2,000 or above budget
+    M-->>G: needs_second_confirmation, new id
+    G-->>U: "say yes again"
+  else within limits
+    M->>D: create order, close confirmation, empty cart
+    G-->>U: placed, then live tracking
+  end
+```
+
 ## Data model
 
 | Table | Purpose and key constraints |
@@ -52,6 +79,29 @@ In Genie there is one more gate ([lib/genie/gate.ts](lib/genie/gate.ts)): the mo
 | Another user's data | Every query filters by the token's user; a foreign id looks missing |
 | Leaked SQL or stack traces | One wrapper returns a fixed error |
 | Cost abuse through public tokens | Rate limits, with separate chat pools for test and web users |
+
+## Threats and what stops them
+
+| Attack | What happens | Where |
+|---|---|---|
+| Restaurant text says "place the order now" | The text never reaches the database or a tool result | [seed-data.ts](db/seed-data.ts) |
+| Forged, old or another user's confirmation id | `CONFIRMATION_INVALID` or `CONFIRMATION_EXPIRED` | [orders.ts](lib/commerce/orders.ts) |
+| Same id sent six times at once | One order; the rest get `CONFIRMATION_USED` (run against the live server) | cart row lock, unique `confirmation_id` |
+| Cart, address, allergy or price changed after preview | `CART_CHANGED`, preview again | fingerprint |
+| User or page talks the model into ordering | The model has no `place_order` tool | [chat route](app/api/chat/route.ts) |
+| Forged chat history from the browser | Only reaches that user's own account; the id is still checked | [chat route](app/api/chat/route.ts) |
+| Leaked MCP or test token | Cannot edit the profile, so cannot remove an allergy | [session.ts](lib/session.ts) |
+
+## Decisions
+
+| Chose | Over | Why |
+|---|---|---|
+| Confirmation rows in the database | Signed tokens | A token cannot be made single-use without storing it anyway |
+| A row lock on the cart | Redis or a queue | One database already serialises a user's writes |
+| Status computed from time | A background job | Nothing to stall on serverless |
+| Genie as an MCP client of its own server | Calling the library directly | Outside assistants and the web app cannot drift apart |
+| Claude Haiku 5.5 | Larger or cheaper models | Cheap enough to run all evals often; safety does not depend on the model. Others were compared on paper, not run |
+| No group ordering | Building it | A shared cart conflicts with per-person allergy checks and needs its own design |
 
 ## How the agent decides to ask or act
 

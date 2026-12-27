@@ -31,7 +31,7 @@ export function createMcpServer(db: Db, userId: string) {
     ...tool("search_restaurants"), annotations: READ,
     description: "Find restaurants and dishes that are safe for this user. Results already respect their diet and allergies.",
   }, (a) => reply(() => searchRestaurants(db, userId, {
-    query: a.query, cuisine: a.cuisine, diet: a.diet ?? (a.veg ? "veg" : undefined), maxPrice: a.max_price,
+    query: a.query, cuisine: a.cuisine, diet: a.veg && a.diet !== "jain" ? "veg" : a.diet, maxPrice: a.max_price,
     minRating: a.min_rating, maxEtaMinutes: a.max_eta_minutes, minSpice: a.min_spice, maxSpice: a.max_spice,
     excludeAllergens: a.exclude_allergens, city: a.city, openNow: a.open_now,
   })));
