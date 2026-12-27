@@ -11,7 +11,7 @@ import { createUser } from "../lib/auth";
 import { CITIES } from "../lib/commerce/geo";
 import { balance } from "../lib/commerce/wallet";
 import { confirmTopUp, keys } from "../lib/razorpay";
-import { ideasForWeather, weatherFor } from "../lib/weather";
+import { ideasForWeather, indiaNow, weatherFor } from "../lib/weather";
 
 let db: Db;
 beforeAll(async () => {
@@ -27,11 +27,14 @@ const person = async () => {
   return (await createUser(db, { address: "x", city: "Pune", lat, lng, diet: "veg" })).id;
 };
 
-test("weather picks ideas, and no weather is not an error", async () => {
-  expect(ideasForWeather(35, 2).sky).toBe("Raining");
-  expect(ideasForWeather(33, 0).sky).toBe("Hot");
-  expect(ideasForWeather(15, 0).sky).toBe("Cool");
-  expect(ideasForWeather(25, 0).sky).toBe("Pleasant");
+test("ideas follow the weather, the time of day and the season", async () => {
+  expect(ideasForWeather(26, 2, 17, 7)).toMatchObject({ sky: "Rainy monsoon evening", ideas: ["Hot and spicy snacks with tea", "A hot soup", "Something spicy and fried under ₹250"] });
+  expect(ideasForWeather(35, 0, 13, 5).sky).toBe("Hot summer afternoon");
+  expect(ideasForWeather(21, 0, 8, 12)).toMatchObject({ sky: "Cold winter morning" });
+  expect(ideasForWeather(21, 0, 8, 12).ideas[0]).toBe("A hot breakfast");
+  expect(ideasForWeather(25, 0, 20, 10).sky).toBe("Mild autumn night");
+  expect(ideasForWeather(25, 0, 2, 1).sky).toBe("Mild winter late night");
+  expect(indiaNow(new Date("2026-12-31T20:00:00Z"))).toEqual({ hour: 1, month: 1 });
   vi.stubGlobal("fetch", async () => { throw new Error("down"); });
   expect(await weatherFor("Pune")).toBeNull();
 });
