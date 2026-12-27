@@ -46,6 +46,20 @@ export default function Hero3D() {
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     const between = (a: number, b: number) => a + random() * (b - a);
 
+    // Smooth random noise in 3D, roughly -1 to 1, for surfaces that must not look patterned.
+    const hash = (x: number, y: number, z: number) => {
+      const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+      return (h - Math.floor(h)) * 2 - 1;
+    };
+    const noise = (x: number, y: number, z: number) => {
+      const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+      const ease = (t: number) => t * t * (3 - 2 * t);
+      const fx = ease(x - ix), fy = ease(y - iy), fz = ease(z - iz);
+      const { lerp } = THREE.MathUtils;
+      const face = (k: number) => lerp(lerp(hash(ix, iy, k), hash(ix + 1, iy, k), fx), lerp(hash(ix, iy + 1, k), hash(ix + 1, iy + 1, k), fx), fy);
+      return lerp(face(iz), face(iz + 1), fz);
+    };
+
     // A painted surface: soft blotches of colour over a base, used as both colour and relief.
     const paint = (base: string, blotches: [color: string, count: number, size: number][], extra?: (c: CanvasRenderingContext2D) => void) => {
       const canvas = document.createElement("canvas");
@@ -83,66 +97,103 @@ export default function Hero3D() {
     };
     const lathe = (points: number[][], segments = 90) => new THREE.LatheGeometry(points.map(([x, y]) => new THREE.Vector2(x, y)), segments);
 
-    // Steel plate with a raised rim, and a banana leaf on it
+    // A full banana leaf is the plate, the way a South Indian meal is served
     const steel = new THREE.MeshStandardMaterial({ color: "#cfccc6", roughness: 0.3, metalness: 0.95, side: THREE.DoubleSide });
-    add(lathe([[0, 0], [3.55, 0], [3.85, 0.3], [3.98, 0.32], [3.96, 0.25], [3.7, -0.08], [0, -0.1]]), steel);
     const leafShape = new THREE.Shape();
-    leafShape.moveTo(-3.2, 0);
-    leafShape.bezierCurveTo(-2.4, 2.5, 1.6, 2.7, 3.25, 0.15);
-    leafShape.bezierCurveTo(1.8, -2.6, -2.2, -2.5, -3.2, 0);
-    const leafTexture = paint("#2f6b25", [["#468a2e", 60, 120], ["#1f4d19", 40, 90]], (c) => {
-      c.strokeStyle = "#8fbc5a66";
-      c.lineWidth = 2;
-      for (let x = -80; x < 560; x += 22) {
-        c.beginPath(); c.moveTo(x, 256); c.quadraticCurveTo(x + 40, 140, x + 90, 0); c.stroke();
-        c.beginPath(); c.moveTo(x, 256); c.quadraticCurveTo(x + 40, 372, x + 90, 512); c.stroke();
+    leafShape.moveTo(-4.45, -0.2);
+    leafShape.bezierCurveTo(-4.4, 2.5, -2.9, 3.35, -0.4, 3.35);
+    leafShape.bezierCurveTo(2.2, 3.35, 3.5, 2.1, 4.6, 0.1);
+    leafShape.bezierCurveTo(3.6, -2.3, 2.1, -3.4, -0.5, -3.35);
+    leafShape.bezierCurveTo(-3, -3.3, -4.45, -2.5, -4.45, -0.2);
+    const leafTexture = paint("#2c6a20", [["#4c9130", 70, 130], ["#1d4a16", 45, 100], ["#6aa83a", 25, 60]], (c) => {
+      for (let x = -120; x < 600; x += 13) {
+        c.strokeStyle = x % 39 ? "#9cc86438" : "#b9da7a66";
+        c.lineWidth = x % 39 ? 1.5 : 3;
+        c.beginPath(); c.moveTo(x, 256); c.quadraticCurveTo(x + 30, 130, x + 70, 0); c.stroke();
+        c.beginPath(); c.moveTo(x, 256); c.quadraticCurveTo(x + 30, 382, x + 70, 512); c.stroke();
       }
-      c.lineWidth = 9; c.strokeStyle = "#a9c96e"; c.beginPath(); c.moveTo(0, 256); c.lineTo(512, 256); c.stroke();
+      c.lineWidth = 11; c.strokeStyle = "#b4d272"; c.beginPath(); c.moveTo(0, 256); c.lineTo(512, 250); c.stroke();
     });
-    leafTexture.repeat.set(1 / 6.6, 1 / 5.2);
-    leafTexture.offset.set(0.5, 0.5);
-    add(new THREE.ShapeGeometry(leafShape, 48), painted(leafTexture, { roughness: 0.45, bumpScale: 1 }), 0, 0.02, 0).rotation.x = -Math.PI / 2;
+    leafTexture.repeat.set(1 / 9.1, 1 / 6.7);
+    leafTexture.offset.set(0.49, 0.5);
+    add(new THREE.ShapeGeometry(leafShape, 64), painted(leafTexture, { roughness: 0.38, bumpScale: 1.5, clearcoat: 0.3, side: THREE.DoubleSide }), 0, 0.02, 0).rotation.x = -Math.PI / 2;
+    const rim = new THREE.CatmullRomCurve3(leafShape.getPoints(40).map((v) => new THREE.Vector3(v.x, 0.03, -v.y)), true);
+    add(new THREE.TubeGeometry(rim, 240, 0.035, 6, true), plain("#7aa83c", 0.45));
 
-    // Dosa: a crisp, roasted roll with the potato filling showing at both ends
-    const dosaTexture = paint("#cf8a2c", [["#edb95c", 260, 26], ["#8d4b10", 70, 60], ["#f6d58c", 500, 7], ["#6e3608", 140, 14]]);
-    const roll = new THREE.CylinderGeometry(0.46, 0.4, 4, 90, 60, true);
-    const spots = roll.attributes.position;
-    for (let i = 0; i < spots.count; i++) {
-      const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i);
-      const crisp = 1 + 0.035 * Math.sin(y * 9 + x * 14) + 0.025 * Math.sin(z * 23 + y * 5);
-      const torn = Math.abs(y) > 1.9 ? 0.09 * Math.sin(Math.atan2(z, x) * 7) : 0;
-      spots.setXYZ(i, x * crisp, y + torn, z * crisp * 0.62);
-    }
-    roll.computeVertexNormals();
-    const dosa = new THREE.Group();
-    dosa.position.set(0.25, 0.36, 1.35);
-    dosa.rotation.y = 0.22;
-    thali.add(dosa);
-    const crust = painted(dosaTexture, { side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.35, bumpScale: 3 });
-    // Laid on its side, so the flattened direction (local z) must end up pointing upwards.
-    const shell = add(roll, crust, 0, 0, 0, dosa);
-    shell.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
-    const potato = painted(paint("#e2b51f", [["#f4d65a", 120, 40], ["#a97c0c", 90, 18], ["#5c7a1e", 40, 9]]), { roughness: 0.8 });
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 22; i++) add(new THREE.IcosahedronGeometry(between(0.07, 0.14), 1), potato, side * between(1.7, 2.02), between(-0.14, 0.08), between(-0.26, 0.26), dosa);
-      const spiral = Array.from({ length: 60 }, (_, i) => {
-        const a = i * 0.27, r = 0.41 - i * 0.0045;
-        return new THREE.Vector3(side * (1.98 + i * 0.001), Math.sin(a) * r * 0.62, Math.cos(a) * r);
-      });
-      add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(spiral), 120, 0.022, 6), crust, 0, 0, 0, dosa);
-    }
-
-    // Two medu vada at the front: a lumpy, deep-fried ring
-    const fried = painted(paint("#b8701d", [["#e0a23f", 200, 34], ["#7a3f0a", 120, 22], ["#f0c468", 300, 7]]), { roughness: 0.6, bumpScale: 5 });
-    for (const [x, z] of [[-0.85, 2.55], [0.35, 2.75]]) {
-      const ring = new THREE.TorusGeometry(0.34, 0.2, 24, 60);
-      const p = ring.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const lump = 1 + 0.04 * Math.sin(p.getX(i) * 21) * Math.sin(p.getY(i) * 19) + 0.02 * Math.sin(p.getZ(i) * 37);
-        p.setXYZ(i, p.getX(i) * lump, p.getY(i) * lump, p.getZ(i) * lump);
+    // Dosa: a long roll, deep gold in the middle and pale at the ends, with the swirl the ladle leaves
+    const dosaTexture = paint("#c4761a", [["#9a5009", 45, 130], ["#e09a30", 60, 90], ["#8a4406", 120, 34], ["#eeb655", 160, 22]], (c) => {
+      // canvas x runs round the roll, y along it: broken, soft swirls where the ladle spread the batter
+      c.filter = "blur(2px)";
+      c.lineCap = "round";
+      for (let i = 0; i < 90; i++) {
+        const x = random() * 512, y = random() * 512, reach = between(50, 190);
+        c.strokeStyle = i % 3 ? "#7a3a0455" : "#f2c46a66";
+        c.lineWidth = between(3, 9);
+        c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + reach / 2, y + between(20, 60), x + reach, y + between(-10, 20)); c.stroke();
       }
+      c.filter = "none";
+      for (let i = 0; i < 2600; i++) {
+        c.fillStyle = random() > 0.55 ? "#f6d58877" : "#5f2c0355";
+        c.beginPath(); c.arc(random() * 512, random() * 512, between(0.6, 2), 0, 7); c.fill();
+      }
+      const ends = c.createLinearGradient(0, 0, 0, 512);
+      for (const [at, colour] of [[0, "#efcf8edd"], [0.15, "#efcf8e00"], [0.85, "#efcf8e00"], [1, "#efcf8edd"]] as const) ends.addColorStop(at, colour);
+      c.fillStyle = ends; c.fillRect(0, 0, 512, 512);
+    });
+    const crust = painted(dosaTexture, { side: THREE.DoubleSide, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.3, bumpScale: 1.2 });
+    const roll = (radius: number, length: number, from: number, sweep: number) => {
+      const geometry = new THREE.CylinderGeometry(radius, radius * 0.76, length, 72, 60, true, from, sweep);
+      const spots = geometry.attributes.position;
+      for (let i = 0; i < spots.count; i++) {
+        const x = spots.getX(i), y = spots.getY(i), z = spots.getZ(i);
+        const wave = 1 + 0.012 * Math.sin(y * 5 + x * 6);
+        const torn = Math.abs(y) > length / 2 - 0.05 ? 0.07 * Math.sin(Math.atan2(z, x) * 5) + 0.03 * Math.sin(Math.atan2(z, x) * 13) : 0;
+        spots.setXYZ(i, x * wave, y + torn, z * wave);
+      }
+      // a part-roll uses only that part of the texture, or the pattern is squeezed into streaks
+      const uv = geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (sweep / (Math.PI * 2)));
+      geometry.computeVertexNormals();
+      return geometry;
+    };
+    const dosa = new THREE.Group();
+    dosa.position.set(0.2, 0.38, 1.4);
+    dosa.rotation.y = 0.2;
+    dosa.scale.y = 0.72; // a rolled dosa settles a little flat
+    thali.add(dosa);
+    add(roll(0.52, 5.2, 0, Math.PI * 2), crust, 0, 0, 0, dosa).rotation.z = -Math.PI / 2;
+    // the outer flap where the roll overlaps itself
+    add(roll(0.545, 4.9, -0.9, 1.5), painted(dosaTexture, { side: THREE.DoubleSide, roughness: 0.4, clearcoat: 0.4, color: "#e2a960" }), 0, 0, 0, dosa).rotation.z = -Math.PI / 2;
+    const potato = painted(paint("#e2b51f", [["#f4d65a", 120, 40], ["#a97c0c", 90, 18], ["#5c7a1e", 40, 9]]), { roughness: 0.8 });
+    for (const [end, r] of [[2.5, 0.42], [-2.5, 0.3]]) {
+      for (let i = 0; i < 16; i++) add(new THREE.IcosahedronGeometry(between(0.06, 0.11), 1), potato, end * between(0.93, 0.98), between(-r, r) * 0.45, between(-r, r) * 0.6, dosa);
+    }
+
+    // Two medu vada: fat, craggy rings, fried darker where the batter sticks out
+    const fried = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.45 });
+    const dough = new THREE.Color("#c9821f"), seared = new THREE.Color("#6d3305"), shade = new THREE.Color();
+    for (const [x, z, turn] of [[-1, 2.6, 0.3], [0.45, 2.78, 2.1]]) {
+      const ring = new THREE.TorusGeometry(0.37, 0.28, 64, 140);
+      const p = ring.attributes.position, n = ring.attributes.normal;
+      const colours = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const a = p.getX(i) + turn, b = p.getY(i) - turn, d = p.getZ(i);
+        const coarse = noise(a * 6, b * 6, d * 6), fine = noise(a * 17 + 9, b * 17, d * 17), grain = noise(a * 34, b * 34 + 5, d * 34);
+        const lift = noise(a * 2.5, b * 2.5, d * 2.5) * 0.04 + coarse * 0.035 + fine * 0.018;
+        p.setXYZ(i, p.getX(i) + n.getX(i) * lift, p.getY(i) + n.getY(i) * lift, d + n.getZ(i) * lift);
+        shade.copy(dough).lerp(seared, THREE.MathUtils.clamp(0.28 + coarse * 0.5 + fine * 0.3 + grain * 0.2, 0, 1));
+        shade.toArray(colours, i * 3);
+      }
+      ring.setAttribute("color", new THREE.BufferAttribute(colours, 3));
       ring.computeVertexNormals();
-      add(ring, fried, x, 0.2, z).rotation.x = -Math.PI / 2;
+      const vada = add(ring, fried, x, 0.24, z);
+      vada.rotation.x = -Math.PI / 2;
+      vada.scale.z = 0.82;
+      for (let i = 0; i < 7; i++) {
+        const a = random() * 6.3;
+        const bit = add(new THREE.SphereGeometry(0.03, 8, 6), plain(i % 3 ? "#3f6b1c" : "#24180c", 0.4), x + Math.cos(a) * 0.38, 0.45, z + Math.sin(a) * 0.38);
+        bit.scale.set(1.6, 0.5, 1);
+      }
     }
 
     // Small pieces that sit in the food
@@ -261,7 +312,7 @@ export default function Hero3D() {
       const { clientWidth: width, clientHeight: height } = box;
       renderer.setSize(width, height);
       camera.aspect = width / height;
-      camera.fov = width / height < 1.35 ? 42 : 33; // narrow screens: step back so the plate fits
+      camera.fov = width / height < 1.35 ? 45 : 34; // narrow screens: step back so the plate fits
       camera.updateProjectionMatrix();
       draw(2);
     };
