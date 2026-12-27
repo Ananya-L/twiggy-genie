@@ -103,7 +103,7 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm test` | Unit tests on an in-memory Postgres (PGlite) |
+| `npm test` | 95 tests on an in-memory Postgres (PGlite), including every diet and allergy over the whole menu and the MCP tools called as a client would |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
 | `npm run test:traps -- <url> [--write]` | Safety traps over MCP, judged from the raw dataset, no LLM |
