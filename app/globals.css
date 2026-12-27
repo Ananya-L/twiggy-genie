@@ -206,3 +206,8 @@ input, select { padding: 10px 12px; }
 .hello .ideas > button:hover:not(:disabled) { transform: translateY(-2px); }
 .foryou .ideas > button:first-child { grid-column: 1 / -1; min-height: 84px; font-size: 19px; font-weight: 600; letter-spacing: -.01em; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--card)); }
 @media (prefers-reduced-motion: reduce) { .hello .ideas > button:hover:not(:disabled) { transform: none; } }
+
+/* Cards: filled surfaces without outlines; the lead one in the accent colour. */
+.hello .ideas > button { background: var(--card); border-color: transparent; min-height: 80px; align-items: flex-end; padding: 16px; border-radius: 12px; }
+.hello .ideas > button:hover:not(:disabled) { background: var(--sunk); border-color: var(--line); }
+.foryou .ideas > button:first-child, .foryou .ideas > button:first-child:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); min-height: 112px; padding: 20px; font-size: 22px; }
