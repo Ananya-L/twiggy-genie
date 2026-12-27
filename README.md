@@ -8,7 +8,7 @@ Three pieces, one Next.js app: a commerce backend, a remote MCP server with 8 to
 
 ## Try it in 2 minutes
 
-Open the live link and pick **Vegetarian** under "Try without signing up" (a fresh user, no allergies yet, budget ₹500). Then tap:
+Open the live link and pick **Vegetarian, peanut allergy** under "Try without signing up" (a fresh user, budget ₹500). Then tap:
 
 | Tap or say | What you should see |
 |---|---|
