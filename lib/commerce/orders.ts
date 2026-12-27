@@ -14,12 +14,12 @@ export const statusAfter = (seconds: number): Status =>
 
 const isUuid = (value: string) => /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value);
 
-async function closeOpen(tx: Tx, userId: string) {
+export async function closeOpen(tx: Tx, userId: string) {
   await tx.update(confirmations).set({ closedAt: sql`now()` })
     .where(and(eq(confirmations.userId, userId), isNull(confirmations.closedAt)));
 }
 
-async function issue(tx: Tx, userId: string, fingerprint: string, total: number, stage: 1 | 2) {
+export async function issue(tx: Tx, userId: string, fingerprint: string, total: number, stage: 1 | 2) {
   await closeOpen(tx, userId);
   const [row] = await tx.insert(confirmations).values({
     userId, fingerprint, total, stage, expiresAt: sql`now() + make_interval(mins => ${CONFIRMATION_MINUTES})`,

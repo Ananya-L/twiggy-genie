@@ -147,6 +147,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
           ))}
         </div>
         <nav>
+          <a href="/group">Group order</a>
           <button className="quiet small" onClick={() => setPanel("profile")}>Settings</button>
           <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
           <button className="quiet small" onClick={() => setMessages([])} disabled={busy}>New chat</button>

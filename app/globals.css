@@ -136,3 +136,5 @@ nav { display: flex; gap: 6px; flex-wrap: wrap; }
   .app { grid-template-columns: minmax(0, 1fr); padding: 12px; } .chat, .pane { height: 75dvh; } .side { max-height: none; } .filters { grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }
+
+main.pane { max-width: 720px; margin: 0 auto; height: auto; min-height: 100dvh; padding: 16px; }

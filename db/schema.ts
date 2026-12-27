@@ -138,3 +138,28 @@ export const rateLimits = pgTable("rate_limits", {
   windowStart: at("window_start").notNull(),
   count: integer("count").notNull(),
 }, (t) => [primaryKey({ columns: [t.key, t.windowStart] })]);
+
+// A group order: friends add dishes through a shared link, the host pays. Separate from carts on purpose.
+export const groups = pgTable("groups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  hostId: uuid("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  restaurantId: text("restaurant_id").notNull().references(() => restaurants.id),
+  expiresAt: at("expires_at").notNull(),
+  orderId: uuid("order_id").references(() => orders.id, { onDelete: "set null" }),
+});
+
+// Each line carries its own diet and allergies, so one person's rules never stand in for another's.
+export const groupItems = pgTable("group_items", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  groupId: uuid("group_id").notNull().references(() => groups.id, { onDelete: "cascade" }),
+  member: text("member").notNull(),
+  diet: text("diet", { enum: DIETS }).notNull(),
+  allergens: list("allergens").$type<Allergen[]>(),
+  dishId: text("dish_id").notNull().references(() => dishes.id),
+  quantity: integer("quantity").notNull(),
+}, (t) => [
+  index("group_items_group").on(t.groupId),
+  check("group_items_quantity", sql`${t.quantity} between 1 and 10`),
+  check("group_items_diet", sql`${t.diet} in ${oneOf(DIETS)}`),
+]);
