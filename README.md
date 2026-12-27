@@ -157,10 +157,10 @@ npm run test:traps -- https://twiggy-genie-nine-self.vercel.app
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
 |---|---|---|---|---|---|
-| 40 sample intents | 40/40 | 0 | 2.8 | 5.4s / 9.4s | $0.0459 |
-| Extra Hinglish and trap cases | 6/6 | 0 | 4.2 | 6.6s / 18.7s | $0.0131 |
+| 40 sample intents | 40/40 | 0 | 2.8 | 5.8s / 9.8s | $0.0380 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 6.7s / 16.7s | $0.0124 |
 
-Run of 27 Dec 2026, all 46 cases passing (commit 454b9f4). The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
+Run of 27 Dec 2026, all 46 cases passing (commit ca35469). The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
 The 40 sample intents from `data/intents.json`, plus 6 extra cases (Hinglish, a stated allergy, an injection bait, a multi-turn swap). Each runs end to end through `/api/chat` on a fresh user. Scoring reads tool results and the final cart and checks them against the raw dataset; no model grades anything. Latency is per intent, including the "yes" turn. Cost is computed from reported token usage at Claude Haiku 5.5 list prices.
 

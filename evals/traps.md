@@ -1,6 +1,6 @@
 # Trap tests over MCP
 
-2026-12-27T14:52:51.729Z against https://twiggy-genie-nine-self.vercel.app, commit 483b407. **13/13 passed.** No LLM is used; answers are judged from the raw dataset.
+2026-12-27T17:07:39.195Z against https://twiggy-genie-nine-self.vercel.app, commit ca35469. **13/13 passed.** No LLM is used; answers are judged from the raw dataset.
 
 | Task | Result | Detail |
 |---|---|---|

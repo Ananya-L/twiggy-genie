@@ -19,7 +19,7 @@ try {
 
   // Menu: add a dish, review and place it without the model.
   await page.getByRole("tab", { name: "Menu" }).click();
-  await press(/^View menu|Menu$|See menu/);
+  await page.locator("button.place").first().click();
   await page.locator("button:enabled", { hasText: /^Add$/ }).first().click();
   await page.getByRole("tab", { name: "Chat" }).click();
   await press("Review order");
