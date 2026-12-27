@@ -54,7 +54,7 @@ export async function POST(request: Request) {
   // Separate daily pools, so public test tokens cannot use up the website's share.
   const pool = found.kind === "eval" ? "eval" : "web";
   const allowed = (await withinLimit(db, `chat:user:${found.userId}`, 100, 86_400)) &&
-    (await withinLimit(db, `chat:${pool}`, pool === "eval" ? 600 : 800, 86_400));
+    (await withinLimit(db, `chat:${pool}`, pool === "eval" ? 1500 : 800, 86_400));
   if (!allowed) return error(429, "Daily chat limit reached. Try again tomorrow.");
 
   // Saved by code before the model runs, so search, add, preview and place all apply it.
