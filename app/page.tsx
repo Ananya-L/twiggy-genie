@@ -142,14 +142,16 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
           <span>{profile.city}</span><span>{profile.diet}</span>
           {profile.allergens.map((a) => <span key={a} className="no">no {a.replace("_", " ")}</span>)}
           {profile.budget ? <span>₹{profile.budget}</span> : null}
-          <span className="edit">Edit</span>
+          <span className="edit">Change</span>
         </button>
         <div className="tabs" role="tablist">
           {(["chat", "menu", "orders"] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v === "chat" ? "Chat" : v === "menu" ? "Menu" : "Orders"}</button>
           ))}
         </div>
-        <nav>
+        <details className="more">
+          <summary>More</summary>
+          <nav>
           <a href="/group">Group order</a>
           <a href="/activity">Activity</a>
           <a href="/addresses">Addresses</a>
@@ -160,7 +162,8 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
           <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
           <button className="quiet small" onClick={() => setMessages([])} disabled={busy}>New chat</button>
           <button className="quiet small" onClick={() => send("/api/auth/logout", "POST").then(onLogout)}>Log out</button>
-        </nav>
+          </nav>
+        </details>
       </header>
 
       {view === "menu" && <Browse key={[profile.city, profile.diet, ...profile.allergens].join()} onCart={loadCart} />}
@@ -173,15 +176,18 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
             <div className="hello">
               <h2>What are you hungry for?</h2>
               <p className="note">Type or speak, in English or Hinglish. Nothing is ordered until you say yes.</p>
-              <WeatherIdeas city={profile.city} onPick={say} />
+              <WeatherIdeas city={profile.city} onPick={say}
+                taste={[profile.diet, profile.budget ? `up to ₹${profile.budget}` : "", ...profile.allergens.map((a) => `no ${a.replace("_", " ")}`)].filter(Boolean).join(", ")} />
               <div className="ideas">
                 {usual && <button onClick={() => say("Order my usual")}>Your usual: {usual.items.map((i) => i.name).join(", ")} from {usual.restaurant_name}</button>}
                 {ideasFor(new Date().getHours()).map((idea) => <button className="quiet" key={idea} onClick={() => say(idea)}>{idea}</button>)}
               </div>
-              <p className="note">Test the safety rules:</p>
-              <div className="ideas tight">
+              <details className="safety">
+              <summary>Try the safety rules</summary>
+              <div className="ideas">
                 {SAFETY_IDEAS.map((idea) => <button className="quiet small" key={idea} onClick={() => say(idea)}>{idea}</button>)}
               </div>
+              </details>
             </div>
           )}
           {messages.map((m) => (
