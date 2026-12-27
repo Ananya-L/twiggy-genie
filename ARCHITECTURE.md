@@ -66,7 +66,7 @@ Schema: [db/schema.ts](db/schema.ts).
 
 A prompt is a request, not a guarantee. A model can be talked into anything, and an outside MCP client does not read our prompt at all. So `place_order` accepts only an id that `preview_order` issued, and checks inside one locked transaction that it belongs to this user, is unused, is under 10 minutes old, and that the fingerprint of items, quantities, prices, address, diet, allergies, budget and asked total still matches.
 
-What a person types in Genie is also read by code, not left to the model: an allergy ("allergic to peanuts", "mungfali se allergy") is saved and applied to search, add, preview and place until the profile is saved again; a total ("under Rs 300") makes anything above it need a second yes; a bare "no" closes the waiting preview. Outside MCP clients pass the same two limits as `avoid_allergens` and `max_total`.
+What a person types in Genie is also read by code, not left to the model: an allergy ("allergic to peanuts", "mungfali se allergy") is saved and applied to search, add, preview and place until the allergy list in the profile is changed; a total ("under Rs 300") makes anything above it need a second yes; a bare "no" closes the waiting preview. Outside MCP clients pass the same two limits as `avoid_allergens` and `max_total`.
 
 Above ₹2,000 or above budget, the first call places nothing and returns a second id.
 
