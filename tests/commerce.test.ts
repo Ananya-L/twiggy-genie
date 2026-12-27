@@ -205,3 +205,14 @@ test("'no spicy' means mild and 'non veg' means meat only", async () => {
   expect(meat.length).toBeGreaterThan(0);
   expect(meat.every((d) => d.veg_type === "nonveg")).toBe(true);
 });
+
+test("a total the person asked for is held to, and allergies from chat survive an order", async () => {
+  const user = await person("Bengaluru", { budget: 5000 });
+  await addToCart(db, user, { dishId: peanutFree, avoidAllergens: ["peanut"] });
+  const preview = await previewOrder(db, user, 100);
+  expect(preview).toMatchObject({ requires_second_confirmation: true, reasons: ["over_budget"] });
+  const first = await placeOrder(db, user, idOf(preview));
+  expect(first).toMatchObject({ order_placed: false });
+  expect(await placeOrder(db, user, idOf(first))).toMatchObject({ order_placed: true });
+  expect(await viewCart(db, user)).toMatchObject({ avoid_allergens: ["peanut"], max_total: null });
+});

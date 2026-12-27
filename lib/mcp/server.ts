@@ -42,6 +42,7 @@ export function createMcpServer(db: Db, userId: string) {
     description: "Add a dish, change its quantity (mode set) or remove it (set 0). Blocks dishes that break diet or allergies.",
   }, (a) => reply(() => addToCart(db, userId, {
     dishId: a.dish_id, quantity: a.quantity, mode: a.mode, replaceCart: a.replace_cart, avoidAllergens: a.avoid_allergens,
+    maxTotal: a.max_total,
   })));
 
   server.registerTool("view_cart", { ...tool("view_cart"), annotations: READ, description: "The current cart and total." },
@@ -50,7 +51,7 @@ export function createMcpServer(db: Db, userId: string) {
   server.registerTool("preview_order", {
     ...tool("preview_order"), annotations: WRITE,
     description: "Price the cart and get a confirmation_id (valid 10 minutes). Show the preview to the user and wait for a yes.",
-  }, () => reply(() => previewOrder(db, userId)));
+  }, (a) => reply(() => previewOrder(db, userId, a.max_total)));
 
   server.registerTool("place_order", {
     ...tool("place_order"), annotations: DESTRUCTIVE,

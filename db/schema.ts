@@ -83,6 +83,8 @@ export const carts = pgTable("carts", {
   userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   restaurantId: text("restaurant_id").references(() => restaurants.id),
   avoidAllergens: list("avoid_allergens"),
+  // A total the person asked to stay under, for this order only.
+  maxTotal: integer("max_total"),
 }, (t) => [unique("carts_user_restaurant").on(t.userId, t.restaurantId)]);
 
 // The two composite foreign keys make a two-restaurant cart impossible.

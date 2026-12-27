@@ -35,9 +35,12 @@ export const inputs = {
     mode: z.enum(["add", "set"]).default("add").describe("set replaces the quantity; set 0 removes the dish"),
     replace_cart: flag.optional().describe("Empty a cart from another restaurant. Ask the user first"),
     avoid_allergens: words.optional().describe("Allergies the user mentioned in this conversation"),
+    max_total: num(z.number().positive()).optional().describe("A total the user asked to stay under. Above it needs a second yes"),
   }),
   view_cart: z.strictObject({}),
-  preview_order: z.strictObject({}),
+  preview_order: z.strictObject({
+    max_total: num(z.number().positive()).optional().describe("A total the user asked to stay under. Above it needs a second yes"),
+  }),
   place_order: z.strictObject({ confirmation_id: id }),
   track_order: z.strictObject({ order_id: id.optional().describe("Defaults to the latest order") }),
   cancel_order: z.strictObject({ order_id: id }),

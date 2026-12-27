@@ -28,7 +28,7 @@ export async function PUT(request: Request) {
   const updated = await getDb().transaction(async (tx) => {
     await lockCart(tx, userId);
     // Saving the profile is the person restating their allergies, so ones picked up in chat are dropped.
-    await tx.update(carts).set({ avoidAllergens: [] }).where(eq(carts.userId, userId));
+    await tx.update(carts).set({ avoidAllergens: [], maxTotal: null }).where(eq(carts.userId, userId));
     const [user] = await tx.update(users).set(profileColumns(body.data)).where(eq(users.id, userId)).returning();
     return user;
   });

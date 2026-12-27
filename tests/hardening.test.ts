@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { normalizeAllergens, statedAllergens } from "../lib/commerce/safety";
 import { isPlainYes } from "../lib/genie/gate";
+import { statedLimit } from "../lib/genie/limit";
 import { inputs } from "../lib/mcp/schemas";
 import { profileSchema } from "../lib/profile";
 
@@ -59,4 +60,9 @@ test("allergies said in chat are found by code, and food talk adds none", () => 
     ["milk shake please", []],
   ];
   for (const [said, tags] of cases) expect(statedAllergens(said), said).toEqual(tags);
+});
+
+test("a typed price limit is money, not minutes", () => {
+  expect([statedLimit("something under Rs 300"), statedLimit("300 ke andar"), statedLimit("below \u20b9450")]).toEqual([300, 300, 450]);
+  expect([statedLimit("in under 30 minutes"), statedLimit("less than 15 min"), statedLimit("two dosas")]).toEqual([0, 0, 0]);
 });

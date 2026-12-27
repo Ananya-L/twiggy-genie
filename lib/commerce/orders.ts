@@ -1,7 +1,7 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "../../db/index";
 import { cartItems, carts, confirmations, orderItems, orders, restaurants } from "../../db/schema";
-import { lockCart, readCart, type Tx } from "./cart";
+import { lockCart, readCart, saveLimit, type Tx } from "./cart";
 import { fail } from "./result";
 
 const CONFIRMATION_MINUTES = 10;
@@ -27,9 +27,10 @@ async function issue(tx: Tx, userId: string, fingerprint: string, total: number,
   return row;
 }
 
-export function previewOrder(db: Db, userId: string) {
+export function previewOrder(db: Db, userId: string, maxTotal?: number) {
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);
+    if (maxTotal) await saveLimit(tx, userId, maxTotal);
     const cart = await readCart(tx, userId);
     if (!cart.items.length || !cart.restaurant) return fail("CART_EMPTY");
     if (cart.problems.length) return fail(cart.problems[0].code, { reasons: cart.problems.flatMap((p) => p.reasons) });
@@ -93,7 +94,7 @@ export function placeOrder(db: Db, userId: string, confirmationId: string) {
     })));
     await tx.delete(cartItems).where(eq(cartItems.userId, userId));
     // Allergies said in chat stay after the order. Saving the profile is what clears them.
-    await tx.update(carts).set({ restaurantId: null }).where(eq(carts.userId, userId));
+    await tx.update(carts).set({ restaurantId: null, maxTotal: null }).where(eq(carts.userId, userId));
     return {
       ok: true as const,
       status: "placed" as const,

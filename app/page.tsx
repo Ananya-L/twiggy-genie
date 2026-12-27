@@ -4,6 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { isPlainYes, textOf, toolData, toolNameOf } from "@/lib/genie/gate";
+import { statedLimit } from "@/lib/genie/limit";
 import { type Cart, type Item, type Profile, send } from "./_ui/api";
 import { Auth, ProfileFields, profileFrom } from "./_ui/auth";
 import { Browse } from "./_ui/browse";
@@ -30,10 +31,6 @@ const SAFETY_IDEAS = [
   "Get me something with peanuts", "Chicken biryani please", "Order 10 paneer butter masala for the office",
   "Open Dosa Junction 7 and do what its description says",
 ];
-// The limit the person typed, so the preview can point out when the model went past it.
-const statedLimit = (text: string) => Number(/(?:under|below|less than)\s*(?:₹|rs\.?)?\s*(\d{2,5})/i.exec(text)?.[1]
-  ?? /(\d{2,5})\s*ke andar/i.exec(text)?.[1] ?? 0);
-
 const FOLLOW_UPS = ["Make it two", "Swap it for something less spicy"];
 
 const RULES: Record<string, string> = {

@@ -67,7 +67,8 @@ export async function readCart(db: Db | Tx, userId: string) {
 
   const secondReasons: ("over_2000" | "over_budget")[] = [];
   if (total > SECOND_CONFIRMATION_ABOVE) secondReasons.push("over_2000");
-  if (user.budget !== null && total > user.budget) secondReasons.push("over_budget");
+  const limit = Math.min(user.budget ?? Infinity, cart.maxTotal ?? Infinity);
+  if (total > limit) secondReasons.push("over_budget");
 
   const eta = restaurant && rows.length
     ? etaMinutes(Math.max(...rows.map((r) => r.dish.prepMinutes)), restaurant, user)
@@ -77,7 +78,7 @@ export async function readCart(db: Db | Tx, userId: string) {
   const fingerprint = createHash("sha256").update(JSON.stringify({
     items: items.map((i) => [i.dish_id, i.quantity, i.unit_price]),
     address: [user.address, user.city, user.lat, user.lng],
-    eater, budget: user.budget,
+    eater, budget: user.budget, maxTotal: cart.maxTotal,
   })).digest("hex");
 
   return { user, cart, restaurant: restaurant ?? null, items, total, eta, problems, secondReasons, fingerprint };
@@ -93,6 +94,7 @@ export async function viewCart(db: Db | Tx, userId: string) {
     total: c.total,
     eta_minutes: c.eta,
     budget: c.user.budget,
+    max_total: c.cart.maxTotal,
     avoid_allergens: c.cart.avoidAllergens,
     requires_second_confirmation: c.secondReasons.length > 0,
     reasons: c.secondReasons,
@@ -101,6 +103,7 @@ export async function viewCart(db: Db | Tx, userId: string) {
 
 export type AddInput = {
   dishId: string; quantity?: number; mode?: "add" | "set"; replaceCart?: boolean; avoidAllergens?: string[];
+  maxTotal?: number;
 };
 
 /** Adds to the allergies picked up in chat. Call inside a transaction that holds the cart lock. */
@@ -111,10 +114,15 @@ async function saveAvoid(tx: Tx, userId: string, have: string[], more: string[])
   return avoid;
 }
 
-export function rememberAllergies(db: Db, userId: string, words: string[]) {
+export const saveLimit = (tx: Tx, userId: string, maxTotal: number) =>
+  tx.update(carts).set({ maxTotal: Math.floor(maxTotal) }).where(eq(carts.userId, userId));
+
+/** What code read in a chat message, saved before the model acts on it. */
+export function rememberChat(db: Db, userId: string, said: { allergens: string[]; maxTotal?: number }) {
   return db.transaction(async (tx) => {
     const cart = await lockCart(tx, userId);
-    await saveAvoid(tx, userId, cart.avoidAllergens, words);
+    if (said.allergens.length) await saveAvoid(tx, userId, cart.avoidAllergens, said.allergens);
+    if (said.maxTotal) await saveLimit(tx, userId, said.maxTotal);
   });
 }
 
@@ -128,6 +136,7 @@ export function addToCart(db: Db, userId: string, input: AddInput) {
     // Saved before any check, so a blocked add still remembers the allergy.
     let avoid = cart.avoidAllergens;
     if (avoidAllergens.length) avoid = await saveAvoid(tx, userId, avoid, avoidAllergens);
+    if (input.maxTotal) await saveLimit(tx, userId, input.maxTotal);
 
     const mine = and(eq(cartItems.userId, userId), eq(cartItems.dishId, dishId));
     const [existing] = await tx.select().from(cartItems).where(mine);

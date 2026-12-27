@@ -8,6 +8,13 @@
       "when": 1798306479631,
       "tag": "0000_fresh_karnak",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798384641457,
+      "tag": "0001_curious_loki",
+      "breakpoints": true
     }
   ]
 }

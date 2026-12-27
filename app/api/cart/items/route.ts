@@ -7,7 +7,7 @@ import { inputs } from "@/lib/mcp/schemas";
 export async function POST(request: Request) {
   const body = await readBody(request, inputs.add_to_cart);
   if ("response" in body) return body.response;
-  const { dish_id, quantity, mode, replace_cart, avoid_allergens } = body.data;
+  const { dish_id, quantity, mode, replace_cart, avoid_allergens, max_total } = body.data;
   return commerce(request, (db, userId) =>
-    addToCart(db, userId, { dishId: dish_id, quantity, mode, replaceCart: replace_cart, avoidAllergens: avoid_allergens }));
+    addToCart(db, userId, { dishId: dish_id, quantity, mode, replaceCart: replace_cart, avoidAllergens: avoid_allergens, maxTotal: max_total }));
 }
