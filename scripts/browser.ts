@@ -39,7 +39,7 @@ try {
   await press("Save address");
   await see("12 Test Street");
 
-  for (const path of ["/safety", "/connect", "/group"]) {
+  for (const path of ["/safety", "/connect", "/group", "/wallet", "/admin"]) {
     await page.goto(base + path);
     await page.locator("h1").first().waitFor();
   }

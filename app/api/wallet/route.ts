@@ -2,12 +2,13 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { balance, redeem } from "@/lib/commerce/wallet";
 import { error, readBody } from "@/lib/http";
+import { keys } from "@/lib/razorpay";
 import { sessionUser } from "@/lib/session";
 
 export async function GET(request: Request) {
   const userId = await sessionUser(request);
   if (!userId) return error(401, "Sign in first.");
-  return Response.json({ balance: await balance(getDb(), userId) });
+  return Response.json({ balance: await balance(getDb(), userId), cards: Boolean(keys()) });
 }
 
 export async function POST(request: Request) {

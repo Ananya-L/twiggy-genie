@@ -13,6 +13,7 @@ import { CartPanel } from "./_ui/cart";
 import { Orders } from "./_ui/orders";
 import { Tracker } from "./_ui/tracker";
 import { hush, speak, useMic } from "./_ui/voice";
+import { WeatherIdeas } from "./_ui/weather";
 
 const TOOL_LABELS: Record<string, string> = {
   search_restaurants: "Searching restaurants", get_menu: "Reading the menu", add_to_cart: "Updating your cart",
@@ -172,6 +173,7 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
             <div className="hello">
               <h2>What are you hungry for?</h2>
               <p className="note">Type or speak, in English or Hinglish. Nothing is ordered until you say yes.</p>
+              <WeatherIdeas city={profile.city} onPick={say} />
               <div className="ideas">
                 {usual && <button onClick={() => say("Order my usual")}>Your usual: {usual.items.map((i) => i.name).join(", ")} from {usual.restaurant_name}</button>}
                 {ideasFor(new Date().getHours()).map((idea) => <button className="quiet" key={idea} onClick={() => say(idea)}>{idea}</button>)}
