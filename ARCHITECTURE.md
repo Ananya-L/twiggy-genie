@@ -58,6 +58,8 @@ sequenceDiagram
 | `cart_items` | Two composite foreign keys, so one cart cannot mix restaurants |
 | `confirmations` | One open confirmation per user (partial unique index) |
 | `orders`, `order_items` | `confirmation_id` is unique and required: one preview, at most one order |
+| `events`, `ratings`, `addresses` | Activity record, one rating per order, up to five saved addresses |
+| `oauth_clients`, `oauth_codes` | Self-registered assistants, and hashed single-use codes that last 2 minutes |
 | `rate_limits` | Counters for sign-up, login, tokens and chat |
 
 Schema: [db/schema.ts](db/schema.ts).
@@ -129,10 +131,19 @@ Act if the message gives a dish, cuisine, diet style, price, time or restaurant.
 
 The host picks a restaurant and shares a link with an unguessable code. A friend needs no account: they give a name, diet and allergies and add dishes, and each line is checked with that friend's own rules, so one person's profile never stands in for another's. Only the host can remove a line, preview and place. Preview and place use the same confirmation table, fingerprint and second yes as a normal order, under the host's cart lock. The code is in [lib/commerce/group.ts](lib/commerce/group.ts), apart from carts, so the eight MCP tools are unchanged.
 
+## OAuth for outside assistants
+
+A client reads `/.well-known/oauth-protected-resource`, registers itself, and sends the person to `/oauth/authorize`. Nothing is granted until a signed-in person presses Allow. The code is single-use, bound to the client, the exact return address and a PKCE verifier, and becomes an ordinary 30-day `mcp` token, so `/mcp` has one way to check who is calling. Pasted tokens work as before. The consent page cannot be framed. Code: [lib/oauth.ts](lib/oauth.ts).
+
+## Booked orders
+
+A booked order is one whose start time is in the future; its status is computed from that time, so there is no scheduler to fail. The rules are checked when it is placed, not again when it starts.
+
 ## Trade-offs and limits
 
 - An outside client can call preview then place without asking its human. The server cannot see that; it marks the tool destructive so clients can prompt.
-- Bearer tokens, no OAuth.
+- No delivery fee or tax: the brief does not ask for them, and "under Rs 300" then means what the person pays.
+- OAuth has no refresh tokens or revoke page: a person signs in again after 30 days.
 - Addresses use the city centre; ETA is preparation time plus straight-line travel at 25 km/h.
 - Order status is computed from the time since placing, so no background job can stall.
 - Search filters in TypeScript, not SQL, so the safety rule exists once. A city is 500 dishes; this would need SQL at a much larger scale.

@@ -157,4 +157,4 @@ main.pane pre.code { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .rate { display: flex; align-items: center; gap: 2px; margin: 8px 0; }
 .rate .star { background: none; border: 0; color: var(--accent); font-size: 26px; padding: 2px 4px; }
-header nav { flex-wrap: wrap; justify-content: flex-end; }
+header nav { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 14px; }

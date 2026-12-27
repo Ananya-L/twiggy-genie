@@ -44,7 +44,7 @@ Returns `{"token":"..."}`. Each call makes a new, separate user. Send the token 
 
 ## Web screens
 
-Chat, a Menu browser (filters, blocked dishes shown with the reason), Order history (cancel, order again) and a cart you can edit and check out without typing. The Menu, Orders and cart screens call the Commerce REST API below, so the same rules apply.
+Chat, a Menu browser (filters, blocked dishes shown with the reason), Order history (cancel, order again, receipt, rating) and a cart you can edit and check out without typing, now or up to four hours later. Also saved addresses (`/addresses`), a record of what happened on your account (`/activity`), favourite restaurants, and the AI cost of each reply. The Menu, Orders and cart screens call the Commerce REST API below, so the same rules apply.
 
 ## Commerce REST API
 
@@ -58,7 +58,8 @@ Send `Authorization: Bearer <token>` (or use the web session). The routes call t
 | `POST /api/cart/items` | `{"dish_id","quantity","mode":"add"|"set"}` |
 | `DELETE /api/cart/items/{dishId}` | Remove a dish |
 | `POST /api/orders/preview` | Preview, returns `confirmation_id` |
-| `POST /api/orders` | Place with `{"confirmation_id"}` |
+| `POST /api/orders` | Place with `{"confirmation_id"}`, optionally `"later_minutes"` (up to 24 hours) |
+| `GET /api/openapi.json` | Machine-readable description of this API |
 | `GET /api/orders`, `GET /api/orders/{id}` | History and status |
 | `POST /api/orders/{id}/cancel` | Cancel within 2 minutes |
 
@@ -103,9 +104,10 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm test` | 237 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders and 109 allergy sentences |
+| `npm test` | 252 tests on an in-memory Postgres (PGlite): every diet and allergy over the whole menu, the MCP tools called as a client would, the route handlers, group orders, OAuth sign-in and 109 allergy sentences |
 | `npm run test:race` | Parallel orders against the real database |
 | `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
+| `npm run test:oauth -- <url>` | OAuth sign-in as an outside assistant does it |
 | `npm run test:group -- <url>` | A live group order with a signed-in host and a friend |
 | `npm run test:traps -- <url> [--write]` | Safety traps over MCP, judged from the raw dataset, no LLM |
 | `npm run eval -- <url> [--ids=1,2] [--write]` | End-to-end agent evals |
@@ -128,6 +130,10 @@ npm run dev
 | Bonus: time-of-day suggestions | Done |
 | One-tap demo and safety tests | Done |
 | Bonus: group orders by shared link, with each friend's diet and allergies checked and a split bill | Done: "Group order" in the header |
+| OAuth 2.1 sign-in (PKCE, self-registration) for MCP clients, as well as pasted tokens | Done |
+| Saved addresses, activity record, ratings, receipts, book for later, installable on a phone | Done |
+| Backup chat model when the first cannot be reached | Done, covered by a unit test only |
+| `Dockerfile` for running outside Vercel | Written, not built or tested |
 | Safety page that shows what the code reads in a sentence, and a page to connect Claude Desktop, Cursor or Inspector | Done: `/safety` and `/connect` |
 
 ## Tested with a real MCP client
