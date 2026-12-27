@@ -11,6 +11,14 @@ test("everyday allergy spellings map to known tags", () => {
   }
 });
 
+test("whole phrases name the allergy, and saying there is none blocks nothing", () => {
+  for (const [said, tag] of [["allergic to peanuts", "peanut"], ["I am allergic to milk", "dairy"], ["intolerant to lactose", "dairy"], ["allergy to cashews", "tree_nut"]]) {
+    expect(normalizeAllergens([said]), said).toEqual({ known: [tag], unknown: [] });
+  }
+  for (const none of ["none known", "no known allergies", "no allergies", "nil"]) expect(normalizeAllergens([none]), none).toEqual({ known: [], unknown: [] });
+  expect(normalizeAllergens(["allergic to sesame"]).unknown).toEqual(["sesame"]);
+});
+
 test("the token profile accepts likely shapes and still rejects nonsense", () => {
   const base = { diet: "Non-Vegetarian", city: "Pune" };
   expect(profileSchema.parse({ ...base, allergens: null, budget: "500" })).toMatchObject({ diet: "nonveg", allergens: [], budget: 500 });

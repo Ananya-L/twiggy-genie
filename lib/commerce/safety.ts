@@ -13,7 +13,7 @@ const ALIASES: Record<string, string[]> = {
   seafood: ["shellfish", "fish"], sea_food: ["shellfish", "fish"],
   shell_fish: ["shellfish"], soy_bean: ["soy"], peanut_butter: ["peanut"],
 };
-const NOTHING = new Set(["", "none", "nil", "no", "na", "nothing"]);
+const NOTHING = new Set(["", "none", "nil", "no", "na", "nothing", "known", "none_known"]);
 const isKnown = (w: string): w is Allergen => (ALLERGENS as readonly string[]).includes(w);
 
 /** Turns free text into known allergens plus words the data has no tag for. */
@@ -23,6 +23,7 @@ export function normalizeAllergens(words: string[]) {
   // "peanut, soy" is two allergies, and "nut allergy" or "gluten free" name the allergen first.
   for (const raw of words.flatMap((w) => w.split(/[,;/&]| and /i))) {
     const word = raw.toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, "").trim().replace(/[ -]+/g, "_")
+      .replace(/^(i_am_|im_)?(allergic|allergy|intolerant)_to_/, "")
       .replace(/_(allergy|allergies|allergic|free|intolerance|intolerant)$/, "").replace(/^no_|_products?$/g, "").slice(0, 30);
     if (NOTHING.has(word)) continue;
     const singular = word.replace(/s$/, "");
