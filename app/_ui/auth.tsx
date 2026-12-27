@@ -105,10 +105,10 @@ export function Auth({ onDone }: { onDone: () => void }) {
           <div className="pitch">
             <h1>Say what you want to eat. It orders only when you say yes.</h1>
             <p className="lead">120 restaurants in 6 cities, by chat or voice, in English or Hinglish. Your diet and allergies are checked by the server, not left to the model.</p>
-            <p className="kicker">Try it now, no sign-up</p>
+            <p className="kicker">Try without signing up. Pick one:</p>
             <div className="people">
               {PEOPLE.map(([as, name, about]) => (
-                <button key={as} className="person" disabled={busy} onClick={() => enter(`/api/auth/demo?as=${as}`)}><strong>{name}</strong><span>{about}</span></button>
+                <button key={as} className="person" disabled={busy} onClick={() => enter(`/api/auth/demo?as=${as}`)}><strong>{name}</strong><span>{about}</span><em>Try now</em></button>
               ))}
             </div>
             {problem && <p className="warn" role="alert">{problem}</p>}
@@ -143,7 +143,7 @@ Header:     Authorization: Bearer <token>`}</pre>
         </section>
 
         <section className="signin" id="login">
-          <h2>{signup ? "Create your account" : "Log in"}</h2>
+          <h2>{signup ? "Create your account" : "Or log in to your own account"}</h2>
           <form className="card stack" onSubmit={submit}>
             <label>Email<input name="email" type="email" required autoComplete="email" /></label>
             <label>Password<input name="password" type="password" required minLength={8} autoComplete={signup ? "new-password" : "current-password"} /></label>
