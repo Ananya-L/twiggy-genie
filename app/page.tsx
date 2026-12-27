@@ -88,6 +88,8 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
   const [cart, setCart] = useState<Cart>();
   const [panel, setPanel] = useState<"profile" | "token">();
   const [token, setToken] = useState("");
+  const sheet = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (panel) sheet.current?.showModal(); else sheet.current?.close(); }, [panel]);
   const [note, setNote] = useState("");
   const [readAloud, setReadAloud] = useState(false);
   const [view, setView] = useState<"chat" | "menu" | "orders">("chat");
@@ -134,25 +136,27 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
     <main className="app">
       <header>
         <h1 className="brand">Twiggy Genie</h1>
-        <div className="chips">
+        {/* The chips are the profile; tapping them opens the settings. */}
+        <button className="chips" onClick={() => setPanel("profile")} aria-label="Change diet, allergies, city, address and budget">
           <span>{profile.city}</span><span>{profile.diet}</span>
           {profile.allergens.map((a) => <span key={a} className="no">no {a.replace("_", " ")}</span>)}
           {profile.budget ? <span>₹{profile.budget}</span> : null}
-        </div>
+          <span className="edit">Edit</span>
+        </button>
         <div className="tabs" role="tablist">
           {(["chat", "menu", "orders"] as const).map((v) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}>{v === "chat" ? "Chat" : v === "menu" ? "Menu" : "Orders"}</button>
           ))}
         </div>
         <nav>
-          <button className="quiet small" onClick={() => setPanel(panel === "profile" ? undefined : "profile")}>Profile</button>
+          <button className="quiet small" onClick={() => setPanel("profile")}>Settings</button>
           <button className="quiet small" onClick={() => send("/api/auth/mcp-token", "POST").then((d) => { setToken(d.token); setPanel("token"); })}>MCP token</button>
           <button className="quiet small" onClick={() => setMessages([])} disabled={busy}>New chat</button>
           <button className="quiet small" onClick={() => send("/api/auth/logout", "POST").then(onLogout)}>Log out</button>
         </nav>
       </header>
 
-      {view === "menu" && <Browse onCart={loadCart} />}
+      {view === "menu" && <Browse key={[profile.city, profile.diet, ...profile.allergens].join()} onCart={loadCart} />}
       {view === "orders" && <Orders onReorder={() => { void loadCart(); onProfile(); }} />}
 
       {/* The chat stays mounted so switching tabs keeps the conversation. */}
@@ -207,21 +211,28 @@ function Shop({ profile, onProfile, onLogout }: { profile: Profile; onProfile: (
 
       <aside className="side">
         <CartPanel cart={cart} onChange={loadCart} />
+      </aside>
+
+      {/* A real dialog, so it shows on top on a phone too and Esc closes it. */}
+      <dialog className="sheet" ref={sheet} onClose={() => setPanel(undefined)}>
+        <div className="row">
+          <h2>{panel === "token" ? "Your MCP token" : "Diet, allergies and more"}</h2>
+          <button className="quiet small" onClick={() => setPanel(undefined)}>Close</button>
+        </div>
         {panel === "profile" && (
-          <form className="card stack" onSubmit={saveProfile}>
+          <form className="stack" onSubmit={saveProfile}>
             <ProfileFields profile={profile} />
             <button>Save</button>
-            {note && <p className="warn">{note}</p>}
+            {note && <p className="warn" role="alert">{note}</p>}
           </form>
         )}
         {panel === "token" && (
-          <div className="card">
-            <h2>Your MCP token</h2>
+          <div className="stack">
             <p className="note">Server URL: {window.location.origin}/mcp. Send this as a bearer token. Keep it private.</p>
             <input readOnly value={token} onFocus={(e) => e.target.select()} />
           </div>
         )}
-      </aside>
+      </dialog>
     </main>
   );
 }

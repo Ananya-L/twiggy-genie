@@ -73,7 +73,11 @@ label { display: block; color: var(--muted); font-size: 13px; }
 /* App */
 .app { max-width: 1180px; margin: 0 auto; padding: 14px 20px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; }
 header { grid-column: 1 / -1; display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 12px; }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-right: auto; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-right: auto; align-items: center; background: none; border: 0; padding: 0; color: inherit; font-weight: 400; }
+.chips span.edit { color: var(--accent); font-weight: 700; }
+.sheet { width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+.sheet::backdrop { background: rgb(0 0 0 / .6); }
+.sheet > .row { margin-bottom: 12px; }
 .chips span { background: var(--sunk); border-radius: 999px; padding: 2px 10px; font-size: 12px; color: var(--muted); } .chips span.no { color: var(--warn); font-weight: 600; }
 .tabs { display: flex; background: var(--sunk); border-radius: var(--r-small); padding: 3px; }
 .tabs button { background: transparent; color: var(--muted); border: 0; padding: 6px 18px; }
