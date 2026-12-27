@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata = { title: "Twiggy Genie", description: "Order food from any AI assistant" };
+export const viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

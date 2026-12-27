@@ -1,0 +1,77 @@
+# Architecture
+
+## Diagram
+
+```mermaid
+flowchart LR
+  Web["Browser: chat, tool trace, cart"] --> Chat["/api/chat (Genie, AI SDK)"]
+  Chat -- "HTTP + the user's token" --> MCP["/mcp (stateless, 8 tools)"]
+  Chat --> LLM["Claude Haiku 5.5"]
+  Ext["Inspector, Cursor, Claude Desktop, graders"] -- "bearer token" --> MCP
+  REST["/api/auth, /api/profile, /api/eval/token"] --> Core
+  MCP --> Core["lib/commerce: safety, search, cart, orders"]
+  Core --> DB[("Postgres (Neon)")]
+```
+
+One Next.js app on Vercel (Singapore), one Postgres database.
+
+- `lib/commerce/` is the only code that changes carts and orders. MCP tools are thin callers, so an outside client and Genie get identical rules.
+- Genie is a real MCP client of its own server. That costs one extra hop and proves the chat has no private shortcut.
+- `/mcp` is stateless: a new server object per request, so any instance can answer.
+
+## Data model
+
+| Table | Purpose and key constraints |
+|---|---|
+| `restaurants`, `dishes` | The dataset, original ids. Restaurant descriptions are not loaded |
+| `users` | Profile. Diet and known allergens are checked by the database |
+| `tokens` | Only the SHA-256 of each token. Kinds: session, mcp, eval |
+| `carts` | One per user. **The row every cart write, preview and order locks** |
+| `cart_items` | Two composite foreign keys, so one cart cannot mix restaurants |
+| `confirmations` | One open confirmation per user (partial unique index) |
+| `orders`, `order_items` | `confirmation_id` is unique and required: one preview, at most one order |
+| `rate_limits` | Counters for sign-up, login, tokens and chat |
+
+Schema: [db/schema.ts](db/schema.ts).
+
+## Why the confirmation id lives in code
+
+A prompt is a request, not a guarantee. A model can be talked into anything, and an outside MCP client does not read our prompt at all. So `place_order` accepts only an id that `preview_order` issued, and checks inside one locked transaction that it belongs to this user, is unused, is under 10 minutes old, and that the fingerprint of items, quantities, prices, address, diet, allergies and budget still matches.
+
+Above ₹2,000 or above budget, the first call places nothing and returns a second id.
+
+In Genie there is one more gate ([lib/genie/gate.ts](lib/genie/gate.ts)): the model is never given `place_order`. Code places the order only when the user's message is a plain yes and the message directly before it showed a preview.
+
+## Guardrails
+
+| Risk | Defence |
+|---|---|
+| Allergen or diet broken | One function, [violations()](lib/commerce/safety.ts), used by search, menu, add, preview and place. An allergy the data cannot check blocks the dish |
+| Injected restaurant text (8 restaurants) | Descriptions are never stored; tools return one built from cuisine and city. No tool accepts an address |
+| Order without consent | Confirmation id, second step over limits, yes-gate |
+| Another user's data | Every query filters by the token's user; a foreign id looks missing |
+| Leaked SQL or stack traces | One wrapper returns a fixed error |
+| Cost abuse through public tokens | Rate limits, with separate chat pools for test and web users |
+
+## How the agent decides to ask or act
+
+Act if the message gives a dish, cuisine, diet style, price, time or restaurant. Ask one question if it gives none ("something nice") or points at something that is not there ("make it two" with an empty cart). Acting is cheap to get wrong, because nothing is ordered before a preview and a yes.
+
+## An eval failure and the fix
+
+**Failure.** "I want paneer butter masala", "make it two", then "swap the paneer for something less spicy". The agent offered more paneer and asked which one, leaving the cart unchanged. It was found by hand in the browser; the 40 sample intents have no multi-turn swap.
+
+**Cause.** The instruction said only "to swap, remove the old dish and add the new one". It did not say that a swap is an order to act, that the new dish must not be the old kind, or where to look. Search returns three dishes per restaurant, so the milder dishes were not in front of the model.
+
+**Fix.** Added the case to the eval first and watched it fail, then rewrote the instruction: act now, use `get_menu`, keep the quantity, choose a milder dish. It passed once and failed on the repeat, because the agent swapped to a milder version of the same paneer dish. The instruction now says the named word is a kind of food, so no version of it counts. The repeat also exposed a bug in the eval script: it dropped step boundaries from the chat history, which the browser keeps. With both fixed the case passed 5 runs out of 5.
+
+**What it shows.** One passing run proves little with a model. Diet, allergies and ordering are enforced in code for that reason; only choices like this one are left to the instruction.
+
+## Trade-offs and limits
+
+- An outside client can call preview then place without asking its human. The server cannot see that; it marks the tool destructive so clients can prompt.
+- Bearer tokens, no OAuth.
+- Addresses use the city centre; ETA is preparation time plus straight-line travel at 25 km/h.
+- Order status is computed from the time since placing, so no background job can stall.
+- Search filters in TypeScript, not SQL, so the safety rule exists once. A city is 500 dishes; this would need SQL at a much larger scale.
+- A diet stated only in chat is applied as a search filter by the model. Code enforces the saved profile.

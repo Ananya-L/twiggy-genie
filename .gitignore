@@ -9,3 +9,4 @@ node_modules/
 next-env.d.ts
 coverage/
 .claude/
+evals/last-run.json

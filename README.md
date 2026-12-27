@@ -2,4 +2,113 @@
 
 Order food from any AI assistant over MCP. India AI Open Round 2, AI Engineer (Build).
 
-Work in progress. Design and build order: [brain/plans/twiggy-genie.md](brain/plans/twiggy-genie.md). Safety rules: [brain/invariants.md](brain/invariants.md). Dataset from the organisers: [data/](data/).
+**Live:** https://twiggy-genie-nine-self.vercel.app · **MCP endpoint:** `https://twiggy-genie-nine-self.vercel.app/mcp`
+
+Three pieces, one Next.js app: a commerce backend, a remote MCP server with 8 tools, and Genie, a chat agent that orders through those same tools. Design and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Test logins
+
+| Email | Password | Profile |
+|---|---|---|
+| `demo.veg@twiggy.test` | `demo-veg-2026` | veg, peanut allergy, Bengaluru, budget ₹500 |
+| `demo.nonveg@twiggy.test` | `demo-nonveg-2026` | nonveg, Mumbai, budget ₹800 |
+
+These are throwaway demo accounts. Or create your own on the site.
+
+## Get a test token
+
+```sh
+curl -X POST https://twiggy-genie-nine-self.vercel.app/api/eval/token \
+  -H "content-type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Returns `{"token":"..."}`. Each call makes a new, separate user. Send the token as `Authorization: Bearer <token>`.
+
+## Connect an MCP client
+
+MCP Inspector (checked against the live server):
+
+```sh
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-nine-self.vercel.app/mcp \
+  --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
+Cursor (`~/.cursor/mcp.json`):
+
+```json
+{ "mcpServers": { "twiggy": { "url": "https://twiggy-genie-nine-self.vercel.app/mcp",
+  "headers": { "Authorization": "Bearer <token>" } } } }
+```
+
+Claude Desktop, through the `mcp-remote` bridge:
+
+```json
+{ "mcpServers": { "twiggy": { "command": "npx", "args": ["mcp-remote",
+  "https://twiggy-genie-nine-self.vercel.app/mcp", "--header", "Authorization: Bearer <token>"] } } }
+```
+
+The Cursor and Claude Desktop settings follow their documentation; only Inspector has been run here.
+
+Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`.
+
+## Run it yourself
+
+Needs Node 22+, a Postgres database (Neon's pooled string works) and a Claude API key.
+
+```sh
+npm install
+cp .env.example .env      # fill DATABASE_URL and ANTHROPIC_API_KEY
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests on an in-memory Postgres (PGlite) |
+| `npm run test:race` | Parallel orders against the real database |
+| `npm run test:contract -- <url>` | Acts like an MCP grader against a running app |
+| `npm run eval -- <url> [--ids=1,2] [--write]` | End-to-end agent evals |
+
+## Feature status
+
+| Requirement | Status |
+|---|---|
+| M1 sign up, log in, profile | Done |
+| M2 search, menus, carts, order lifecycle, closed restaurants | Done |
+| M3 MCP server, 8 typed tools, bearer auth, preview then place | Done |
+| M4 agent: multi-turn edits, one clarifying question, preview and "yes" | Done |
+| M5 guardrails in code | Done |
+| M6 evals | Done |
+| G1 streaming replies with tool trace | Done |
+| G2 "your usual" from past orders | Not built |
+| G3 order tracking pushed into chat | Not built; ask "where is my order?" |
+| Bonus: Hinglish | Done |
+
+## Eval results
+
+| Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
+|---|---|---|---|---|---|
+| 40 sample intents | 40/40 | 0 | 2.8 | 9.2s / 13.8s | $0.0460 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 4.2 | 10.2s / 26.2s | $0.0124 |
+
+Run of 27 Dec 2026, all 46 cases passing. The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
+
+The 40 sample intents from `data/intents.json`, plus 6 extra cases (Hinglish, a stated allergy, an injection bait, a multi-turn swap). Each runs end to end through `/api/chat` on a fresh user. Scoring reads tool results and the final cart and checks them against the raw dataset; no model grades anything. Latency is per intent, including the "yes" turn. Cost is computed from reported token usage at Claude Haiku 5.5 list prices.
+
+Limits of these numbers: one run per case, the model is not deterministic, and the scorer was written by the same author as the agent.
+
+## AI usage log
+
+Built with Claude Code (Anthropic) under my direction.
+
+| Stage | What the AI did |
+|---|---|
+| Research | Read the dataset, found the 8 injected descriptions, compared LLM providers on price and published evidence |
+| Design | Drafted the plan in `brain/`, then attacked it with a separate reviewer agent; 10 findings were fixed before coding |
+| Code | Wrote the app, tests and eval script |
+| Evals | Ran them; found the swap failure in the browser, added it as a case, fixed the prompt and a history bug in the eval script |
+| Fixes | A second Claude session fixed logout (token now revoked) and a duplicate sign-up race |
+
+The runtime model is Claude Haiku 5.5.

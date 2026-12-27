@@ -33,6 +33,13 @@ export async function findToken(db: Db, token: string | undefined) {
   return row;
 }
 
+export async function revokeToken(db: Db, token: string) {
+  await db.delete(tokens).where(eq(tokens.hash, sha256(token)));
+}
+
+/** True when an insert hit a unique index. Drizzle keeps the Postgres error as the cause. */
+export const isDuplicate = (e: unknown) => (e as { cause?: { code?: string } }).cause?.code === "23505";
+
 export const bearer = (request: Request) => /^Bearer (\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
 
 /** A user and their cart row are always created together. */
