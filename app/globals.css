@@ -211,3 +211,7 @@ input, select { padding: 10px 12px; }
 .hello .ideas > button { background: var(--card); border-color: transparent; min-height: 80px; align-items: flex-end; padding: 16px; border-radius: 12px; }
 .hello .ideas > button:hover:not(:disabled) { background: var(--sunk); border-color: var(--line); }
 .foryou .ideas > button:first-child, .foryou .ideas > button:first-child:hover:not(:disabled) { background: var(--accent); color: var(--on-accent); border-color: var(--accent); min-height: 112px; padding: 20px; font-size: 22px; }
+
+/* Cards only as tall as their text. */
+.hello .ideas > button { min-height: 0; align-items: center; padding: 14px 16px; }
+.foryou .ideas > button:first-child, .foryou .ideas > button:first-child:hover:not(:disabled) { min-height: 0; padding: 18px 20px; }
