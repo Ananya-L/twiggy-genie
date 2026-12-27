@@ -127,12 +127,20 @@ npm run dev
 | Bonus: time-of-day suggestions | Done |
 | One-tap demo and safety tests | Done |
 
+## Tested with a real MCP client
+
+Checked on the live server with the official MCP Inspector 2.21.0: all 8 tools listed with output schemas, then search, add, preview, place, track and cancel, and a made-up confirmation id refused.
+
+```bash
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-nine-self.vercel.app/mcp --transport http --header "Authorization: Bearer <token>" --method tools/list
+```
+
 ## Eval results
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
 |---|---|---|---|---|---|
-| 40 sample intents | 40/40 | 0 | 2.9 | 5.8s / 9.6s | $0.0467 |
-| Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 6.3s / 19.5s | $0.0143 |
+| 40 sample intents | 40/40 | 0 | 2.8 | 5.4s / 8.8s | $0.0464 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 6.3s / 19.2s | $0.0141 |
 
 Run of 27 Dec 2026, all 46 cases passing. The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
