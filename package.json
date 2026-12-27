@@ -13,6 +13,7 @@
     "db:seed": "tsx --env-file=.env db/seed.ts",
     "test:race": "tsx --env-file=.env scripts/race.ts",
     "test:contract": "tsx scripts/contract.ts",
+    "test:traps": "tsx scripts/traps.ts",
     "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
