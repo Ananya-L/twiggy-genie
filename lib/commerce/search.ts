@@ -19,12 +19,15 @@ const FILLER = new Set(["a", "an", "the", "some", "something", "any", "food", "d
 
 /** Splits a free-text query into words to match and the filters hidden in it. */
 function readQuery(query: string) {
-  const text = query.toLowerCase().replace(/non[ -]?veg(etarian)?/g, " ");
-  const all = words(text);
+  const nonVeg = /\bnon[ -]?veg(etarian)?\b/g;
+  const notSpicy = /\b(less|not|no|non)[ -]?spicy\b/g;
+  const lower = query.toLowerCase();
+  const all = words(lower.replace(nonVeg, " ").replace(notSpicy, " "));
   const has = (w: string) => all.includes(w);
-  const mild = /(less|not|no|non)[ -]?spicy/.test(text) || has("mild");
+  const mild = lower.search(notSpicy) >= 0 || has("mild");
   return {
-    wanted: all.filter((w) => !FILLER.has(w) && !["veg", "vegetarian", "jain", "spicy", "mild", "less", "not"].includes(w)),
+    wanted: all.filter((w) => !FILLER.has(w) && !["veg", "vegetarian", "jain", "spicy", "mild"].includes(w)),
+    nonVegOnly: lower.search(nonVeg) >= 0,
     diet: has("jain") ? ("jain" as const) : has("veg") || has("vegetarian") ? ("veg" as const) : undefined,
     minSpice: has("spicy") && !mild ? 3 : undefined,
     maxSpice: mild ? 2 : undefined,
@@ -55,6 +58,7 @@ export async function searchRestaurants(db: Db, userId: string, f: SearchFilters
     if (f.minRating !== undefined && r.rating < f.minRating) continue;
     if (violations(eater, d).length || (f.diet && !dietAllows(f.diet, d))) continue;
     if (asked.diet && !dietAllows(asked.diet, d)) continue;
+    if (asked.nonVegOnly && d.vegType !== "nonveg") continue;
     if (f.maxPrice !== undefined && d.price > f.maxPrice) continue;
     if (minSpice !== undefined && d.spiceLevel < minSpice) continue;
     if (maxSpice !== undefined && d.spiceLevel > maxSpice) continue;

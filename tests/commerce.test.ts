@@ -191,3 +191,17 @@ test("search reads plain requests and says why it matched or found nothing", asy
   const emptied = await addToCart(db, veg, { dishId: safe, quantity: 0 });
   expect("items" in emptied && emptied.items).toEqual([]);
 });
+
+test("'no spicy' means mild and 'non veg' means meat only", async () => {
+  const user = await person("Bengaluru");
+  const dishesFor = async (query: string) =>
+    (await searchRestaurants(db, user, { query })).restaurants.flatMap((r) => r.matching_dishes);
+  for (const query of ["no spicy dosa", "non spicy dosa", "not spicy dosa"]) {
+    const found = await dishesFor(query);
+    expect(found.length, query).toBeGreaterThan(0);
+    expect(found.every((d) => d.spice_level <= 2), query).toBe(true);
+  }
+  const meat = await dishesFor("non veg");
+  expect(meat.length).toBeGreaterThan(0);
+  expect(meat.every((d) => d.veg_type === "nonveg")).toBe(true);
+});
