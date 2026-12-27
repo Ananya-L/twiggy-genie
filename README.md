@@ -131,8 +131,8 @@ npm run dev
 
 | Set | Task success | Constraint violations | Avg tool calls | Latency p50 / p95 per intent | LLM cost |
 |---|---|---|---|---|---|
-| 40 sample intents | 40/40 | 0 | 3.0 | 12.0s / 17.1s | $0.0461 |
-| Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 12.8s / 33.0s | $0.0138 |
+| 40 sample intents | 40/40 | 0 | 2.9 | 5.8s / 9.6s | $0.0467 |
+| Extra Hinglish and trap cases | 6/6 | 0 | 4.3 | 6.3s / 19.5s | $0.0143 |
 
 Run of 27 Dec 2026, all 46 cases passing. The first full run scored 38/40 on the sample intents: both misses asked for chicken biryani in cities whose data has none, the agent said so correctly, and the scorer was wrong. The same change made the scorer stricter (it now checks the delivery-time limit). Details in [evals/results.md](evals/results.md).
 
