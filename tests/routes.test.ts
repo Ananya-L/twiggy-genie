@@ -94,7 +94,7 @@ describe("ordering over REST", () => {
     expect(placed.order_placed).toBe(true);
     const list = await (await orders.GET(get(auth))).json();
     expect(list.orders.map((o: { order_id: string }) => o.order_id)).toContain(placed.order_id);
-    expect((await (await preview.POST(post({}, auth))).json()).code).toBe("CART_EMPTY");|; /^const cart = await import/d
+    expect((await (await preview.POST(post({}, auth))).json()).code).toBe("CART_EMPTY");
   });
 
   test("a blocked dish answers 409 with a reason", async () => {
