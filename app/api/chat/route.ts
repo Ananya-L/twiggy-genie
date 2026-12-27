@@ -6,9 +6,9 @@ import {
 import { getDb } from "@/db";
 import { bearer, findToken, withinLimit } from "@/lib/auth";
 import { getUser, rememberChat } from "@/lib/commerce/cart";
-import { usualOrder } from "@/lib/commerce/orders";
+import { dropPreview, usualOrder } from "@/lib/commerce/orders";
 import { statedAllergens } from "@/lib/commerce/safety";
-import { looksHinglish, pendingConfirmation, placedReply, textOf, toolData } from "@/lib/genie/gate";
+import { isPlainNo, looksHinglish, pendingConfirmation, placedReply, textOf, toolData } from "@/lib/genie/gate";
 import { statedLimit } from "@/lib/genie/limit";
 import { openMcp } from "@/lib/genie/mcp";
 import { instructions } from "@/lib/genie/prompt";
@@ -61,6 +61,7 @@ export async function POST(request: Request) {
   const text = textOf(messages.at(-1));
   const said = { allergens: statedAllergens(text), maxTotal: statedLimit(text) };
   if (said.allergens.length || said.maxTotal) await rememberChat(db, found.userId, said);
+  if (isPlainNo(text)) await dropPreview(db, found.userId);
 
   const mcp = await openMcp(token);
 

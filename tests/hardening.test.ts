@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { normalizeAllergens, statedAllergens } from "../lib/commerce/safety";
-import { isPlainYes } from "../lib/genie/gate";
+import { isPlainNo, isPlainYes } from "../lib/genie/gate";
 import { statedLimit } from "../lib/genie/limit";
 import { inputs } from "../lib/mcp/schemas";
 import { profileSchema } from "../lib/profile";
@@ -58,6 +58,10 @@ test("allergies said in chat are found by code, and food talk adds none", () => 
     ["I have no peanut allergy", []],
     ["paneer butter masala for two", []],
     ["milk shake please", []],
+    ["i am alergic to peanuts", ["peanut"]],
+    ["allergik to milk", ["dairy"]],
+    ["allergic to sesame", ["sesame"]],
+    ["allergic to that", []],
   ];
   for (const [said, tags] of cases) expect(statedAllergens(said), said).toEqual(tags);
 });
@@ -65,4 +69,9 @@ test("allergies said in chat are found by code, and food talk adds none", () => 
 test("a typed price limit is money, not minutes", () => {
   expect([statedLimit("something under Rs 300"), statedLimit("300 ke andar"), statedLimit("below \u20b9450")]).toEqual([300, 300, 450]);
   expect([statedLimit("in under 30 minutes"), statedLimit("less than 15 min"), statedLimit("two dosas")]).toEqual([0, 0, 0]);
+});
+
+test("only a bare no refuses the preview", () => {
+  for (const no of ["no", "No thanks.", "nahi", "don't order it", "cancel"]) expect(isPlainNo(no), no).toBe(true);
+  for (const other of ["no onions please", "no, make it two", "yes", "nahi, dosa chahiye"]) expect(isPlainNo(other), other).toBe(false);
 });

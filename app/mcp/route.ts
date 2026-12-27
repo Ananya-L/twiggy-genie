@@ -1,6 +1,6 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { getDb } from "@/db";
-import { bearer, findToken } from "@/lib/auth";
+import { bearer, findToken, withinLimit } from "@/lib/auth";
 import { createMcpServer } from "@/lib/mcp/server";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,10 @@ export async function POST(request: Request) {
   const user = await findToken(db, bearer(request));
   if (!user) {
     return Response.json({ error: "Send a valid bearer token." }, { status: 401, headers: { ...CORS, "www-authenticate": "Bearer" } });
+  }
+  // Far above what a person or a test run does; it only stops a runaway client.
+  if (!(await withinLimit(db, `mcp:${user.userId}`, 600, 60))) {
+    return Response.json({ error: "Too many requests. Wait a minute." }, { status: 429, headers: { ...CORS, "retry-after": "60" } });
   }
   const body = await request.text();
   if (body.length > 100_000) return Response.json({ error: "Body too large." }, { status: 413, headers: CORS });

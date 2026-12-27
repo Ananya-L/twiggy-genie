@@ -9,6 +9,12 @@ const PLAIN_YES = new RegExp(`^(${LEAD})( (${TAIL}))*$`);
 export const isPlainYes = (text: string) =>
   PLAIN_YES.test(text.toLowerCase().replace(/[.!,]+/g, " ").replace(/\s+/g, " ").trim());
 
+const PLAIN_NO = /^(no|nope|nahi|nahin|mat karo|cancel|stop|dont order|do not order|no thanks)( (thanks|please|bhai|order|it|that))*$/;
+
+/** A bare refusal. "no, make it two" is a change, not a refusal. */
+export const isPlainNo = (text: string) =>
+  PLAIN_NO.test(text.toLowerCase().replace(/['\u2019]/g, "").replace(/[.!,]+/g, " ").replace(/\s+/g, " ").trim());
+
 export const textOf = (message: UIMessage | undefined) =>
   message?.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join(" ") ?? "";
 

@@ -69,6 +69,7 @@ function Preview({ part, limit, onSay }: { part: UIMessage["parts"][number]; lim
       <div className="row total"><strong>Total</strong><strong>₹{String(data.total)}</strong></div>
       <p className="note">About {String(data.eta_minutes)} min to {String(data.address)}</p>
       {limit > 0 && Number(data.total) > limit && <p className="rule">This is above the ₹{limit} you asked for.</p>}
+      <p className="note">Checked by the server against your diet and allergies. Nothing is ordered until you say yes.</p>
       {data.requires_second_confirmation === true && <p className="rule">Over your limit: placing it needs a second yes.</p>}
       {onSay && (
         <>

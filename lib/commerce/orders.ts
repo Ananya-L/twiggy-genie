@@ -27,6 +27,14 @@ async function issue(tx: Tx, userId: string, fingerprint: string, total: number,
   return row;
 }
 
+/** The person said no: the waiting preview can no longer be placed, by anyone. */
+export function dropPreview(db: Db, userId: string) {
+  return db.transaction(async (tx) => {
+    await lockCart(tx, userId);
+    await closeOpen(tx, userId);
+  });
+}
+
 export function previewOrder(db: Db, userId: string, maxTotal?: number) {
   return db.transaction(async (tx) => {
     await lockCart(tx, userId);

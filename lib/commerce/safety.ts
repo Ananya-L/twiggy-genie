@@ -40,10 +40,13 @@ export function normalizeAllergens(words: string[]) {
   return { known: [...known].sort(), unknown: [...unknown].sort() };
 }
 
-/** The allergen tags a word or pair of words names. Fish has no tag but is matched by dish name. */
+// Real allergies the menu has no tag for. Keeping them blocks every dish rather than ignoring them.
+const UNTAGGED = new Set(["fish", "sesame", "mustard", "mushroom", "onion", "garlic", "coconut", "corn", "lupin", "celery", "sulphite", "sulphites"]);
+
+/** The allergen a word or pair of words names, if it names one. */
 const named = (word: string) => {
   const { known, unknown } = normalizeAllergens([word]);
-  return [...known, ...unknown.filter((w) => w === "fish")];
+  return [...known, ...unknown.filter((w) => UNTAGGED.has(w))];
 };
 
 /**
@@ -52,6 +55,7 @@ const named = (word: string) => {
  */
 export function statedAllergens(message: string): string[] {
   const text = message.toLowerCase().replace(/['\u2019]/g, "")
+    .replace(/\bal{1,2}erg(ic|ik|y|ies)\b/g, (_, end) => `allerg${end === "ik" ? "ic" : end}`)
     // Saying there is no such allergy must not create one.
     .replace(/\b(not|never|isnt) allergic to [^.,;!?]+/g, " ")
     .replace(/\bno (known )?([a-z]+ )?allerg(y|ies)\b/g, " ");
